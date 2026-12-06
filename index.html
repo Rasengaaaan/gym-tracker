@@ -57,6 +57,8 @@ input:focus,select:focus{border-color:var(--acc)}
 .body{display:none;padding-bottom:6px}.body.open{display:block}
 .empty{text-align:center;color:var(--mute);padding:40px 10px}
 .on b{color:var(--acc)}
+#sheet.kb{align-items:flex-start}
+#sheet.kb #sheet-in{border-radius:0 0 20px 20px;padding-top:12px}
 .stick{position:sticky;top:0;background:var(--bg);padding-bottom:8px;z-index:1}
 canvas{max-height:220px}
 </style>
@@ -175,13 +177,17 @@ async function pull(quiet){
 // ── Shell ───────────────────────────────────────────────
 let tt;
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2200)}
-function openSheet(h){$("sheet-in").innerHTML=h;$("sheet").classList.add("show");fitSheet()}
-function closeSheet(){$("sheet").classList.remove("show");$("sheet").style.cssText="";$("sheet-in").style.maxHeight=""}
-// keep the sheet inside the visible area, above the on-screen keyboard
+function openSheet(h,kb){$("sheet-in").innerHTML=h;$("sheet").classList.toggle("kb",!!kb);$("sheet").classList.add("show");fitSheet()}
+function closeSheet(){$("sheet").classList.remove("show","kb");$("sheet").style.cssText="";$("sheet-in").style.maxHeight=""}
+// Keep sheets inside the visible area. Some browsers (e.g. Brave on Android) don't shrink the
+// page when the keyboard opens, so the search sheet sits at the top and is capped to leave room.
 function fitSheet(){
-  const v=window.visualViewport;if(!v||!$("sheet").classList.contains("show"))return;
-  $("sheet").style.cssText=`top:${v.offsetTop}px;height:${v.height}px;bottom:auto`;
-  $("sheet-in").style.maxHeight=(v.height-12)+"px";
+  const sh=$("sheet");if(!sh.classList.contains("show"))return;
+  const v=window.visualViewport,h=v?v.height:innerHeight;
+  sh.style.cssText=`top:${v?v.offsetTop:0}px;height:${h}px;bottom:auto`;
+  const typing=sh.classList.contains("kb")&&document.activeElement&&document.activeElement.id==="pk-q";
+  const shrunk=h<screen.height*0.6;
+  $("sheet-in").style.maxHeight=(typing&&!shrunk?Math.min(h-12,screen.height*0.33):h-12)+"px";
 }
 if(window.visualViewport){visualViewport.addEventListener("resize",fitSheet);visualViewport.addEventListener("scroll",fitSheet)}
 let cf=null;
@@ -198,7 +204,7 @@ function render(){
 }
 
 // ── Exercise picker (search + create) ───────────────────
-function picker(mode){S.pk={mode,list:[]};openSheet(`<h3>Add exercise</h3><div class="stick"><input id="pk-q" placeholder="Search or type a new name…" oninput="pkList()" autocomplete="off"></div><div id="pk-l"></div>`);pkList();setTimeout(()=>$("pk-q").focus(),60)}
+function picker(mode){S.pk={mode,list:[]};openSheet(`<div class="stick"><input id="pk-q" placeholder="Search or add an exercise…" oninput="pkList()" onfocus="fitSheet()" onblur="fitSheet()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div><div id="pk-l"></div>`,true);pkList();setTimeout(()=>$("pk-q").focus(),60)}
 function pkList(){
   const q=$("pk-q").value.trim(),ql=q.toLowerCase();
   const l=S.library.filter(e=>!ql||e.name.toLowerCase().includes(ql)).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,30);
