@@ -2,3613 +2,446 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Gym Tracker</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  :root {
-    --bg: #0d0d1a; --card: #1a1a2e; --card2: #16213e;
-    --border: #2a2a3e; --text: #f0f0f0; --muted: #6b7280;
-    --accent: #e94560; --green: #22c55e; --blue: #3b82f6;
-    --upper: #1565c0; --lower: #2e7d32; --full: #6a1b9a;
-    --input-bg: #12121f; --radius: 12px;
-  }
-  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; overflow-x: hidden; }
-  #app { display: flex; flex-direction: column; height: 100dvh; max-width: 520px; margin: 0 auto; position: relative; }
-
-  /* Header */
-  .header { background: #08081a; padding: 10px 14px 8px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; gap: 8px; }
-  .header-left { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
-  .header-title { font-size: 17px; font-weight: 800; letter-spacing: -0.5px; white-space: nowrap; }
-  .header-actions { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
-  .icon-btn { background: var(--card); border: none; border-radius: 8px; color: var(--muted); padding: 7px 10px; cursor: pointer; font-size: 14px; }
-  .sync-badge { font-size: 11px; padding: 3px 8px; border-radius: 20px; white-space: nowrap; }
-  .sync-badge.ok { background: #052e16; color: var(--green); }
-  .sync-badge.ing { background: #1a1a2e; color: var(--muted); }
-  .sync-badge.err { background: #2d0a0a; color: var(--accent); }
-
-  /* Client selector in header */
-  #client-pill {
-    background: var(--accent); color: #fff; border: none; border-radius: 20px;
-    padding: 5px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
-    max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    flex-shrink: 0;
-  }
-
-  /* Tabs */
-  .tabs { display: flex; background: #08081a; border-bottom: 1px solid var(--border); flex-shrink: 0; }
-  .tab { flex: 1; padding: 9px 2px 7px; border: none; background: none; color: var(--muted); font-size: 10px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; transition: all .15s; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  .tab .tab-icon { font-size: 15px; }
-  .tab.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 700; }
-
-  /* Scroll area */
-  .page { flex: 1; overflow-y: auto; padding: 14px 13px 20px; display: none; }
-  .page.active { display: block; }
-
-  /* Cards */
-  .card { background: var(--card); border-radius: var(--radius); padding: 13px; margin-bottom: 11px; }
-  .card-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 9px; }
-
-  /* Form elements */
-  select, input[type=text], input[type=number], input[type=date], input[type=url], textarea {
-    background: var(--input-bg); border: 1.5px solid var(--border); border-radius: 10px;
-    color: var(--text); padding: 11px 12px; font-size: 15px; width: 100%; outline: none;
-    -webkit-appearance: none; appearance: none; font-family: inherit;
-  }
-  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7280' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
-  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 9px; }
-  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 9px; }
-  textarea { resize: none; font-size: 13px; }
-
-  /* Buttons */
-  .btn { border: none; border-radius: 10px; padding: 12px 16px; font-size: 15px; font-weight: 700; cursor: pointer; width: 100%; font-family: inherit; transition: opacity .15s, transform .1s; }
-  .btn:active { transform: scale(0.98); }
-  .btn-primary { background: var(--accent); color: #fff; }
-  .btn-success { background: #166534; color: var(--green); }
-  .btn-blue { background: #1e3a5f; color: #93c5fd; }
-  .btn-ghost { background: var(--card2); color: var(--muted); }
-  .btn-add-set { background: #052e16; color: var(--green); font-size: 13px; padding: 10px; margin-bottom: 11px; }
-  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
-  .btn-sm { font-size: 13px; padding: 8px 12px; }
-
-  /* Sets grid */
-  .sets-header { display: grid; grid-template-columns: 28px 1fr 1fr 34px; gap: 6px; font-size: 11px; color: var(--muted); margin-bottom: 6px; text-align: center; }
-  .set-row { display: grid; grid-template-columns: 28px 1fr 1fr 34px; gap: 6px; margin-bottom: 8px; align-items: center; }
-  .set-num { background: var(--card2); border-radius: 8px; height: 44px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; color: var(--muted); }
-  .set-row input { padding: 12px 6px; text-align: center; }
-  .set-row input.pr { border-color: var(--green) !important; }
-  .btn-del-set { background: #2d0a0a; border: none; border-radius: 8px; color: var(--accent); font-size: 20px; height: 44px; cursor: pointer; width: 100%; }
-
-  /* Prev best banner */
-  .prev-banner { border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-bottom: 11px; }
-  .prev-banner.has { background: #052e16; color: var(--green); }
-  .prev-banner.none { background: var(--card2); color: var(--muted); }
-
-  /* Day badge */
-  .badge { display: inline-block; border-radius: 5px; padding: 1px 7px; font-size: 10px; font-weight: 700; white-space: nowrap; }
-  .badge.UPPER { background: var(--upper); color: #fff; }
-  .badge.LOWER { background: var(--lower); color: #fff; }
-  .badge.FULLBODY { background: var(--full); color: #fff; }
-  .badge.PUSH { background: #b45309; color: #fff; }
-  .badge.PULL { background: #0e7490; color: #fff; }
-
-
-  /* Stat grid */
-  .stat-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 13px; }
-  .stat-card { background: var(--card); border-radius: 10px; padding: 11px 8px; text-align: center; }
-  .stat-val { font-size: 17px; font-weight: 800; color: var(--accent); }
-  .stat-label { font-size: 10px; color: var(--muted); margin-top: 2px; }
-
-  /* Chart */
-  .chart-wrap { background: var(--card); border-radius: var(--radius); padding: 13px; margin-bottom: 13px; }
-  .chart-label { font-size: 11px; color: var(--muted); margin-bottom: 7px; }
-  canvas { max-height: 180px; }
-
-  /* Progress table */
-  .prog-table { background: var(--card); border-radius: var(--radius); overflow: hidden; margin-bottom: 13px; }
-  .prog-table-head { display: grid; grid-template-columns: 96px 56px 1fr; padding: 8px 13px; font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--border); }
-  .prog-row { display: grid; grid-template-columns: 96px 56px 1fr; padding: 9px 13px; border-bottom: 1px solid #12121f; align-items: start; }
-  .prog-row:last-child { border-bottom: none; }
-  .prog-max { text-align: center; font-weight: 800; font-size: 14px; }
-  .prog-max.best { color: #fbbf24; }
-  .prog-sets { padding-left: 8px; font-size: 11px; color: var(--muted); line-height: 1.8; }
-
-  /* History */
-  .date-sep { font-size: 11px; color: var(--muted); margin: 13px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
-  .history-card { background: var(--card); border-radius: 10px; padding: 11px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-start; }
-  .history-info { flex: 1; }
-  .history-name { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
-  .history-sets { font-size: 12px; color: var(--muted); line-height: 1.8; }
-  .history-meta { font-size: 11px; color: #374151; margin-top: 4px; }
-  .history-meta b { color: var(--accent); }
-  .history-actions { display: flex; gap: 5px; margin-left: 9px; flex-shrink: 0; }
-  .history-actions button { background: var(--card2); border: none; border-radius: 7px; color: var(--muted); padding: 6px 8px; cursor: pointer; font-size: 12px; }
-  .history-actions .del { background: #1a0a0a; color: var(--accent); }
-
-  /* Library */
-  .lib-section-head { border-radius: 10px 10px 0 0; padding: 9px 13px; font-weight: 700; font-size: 13px; }
-  .lib-section-head.UPPER { background: var(--upper); }
-  .lib-section-head.LOWER { background: var(--lower); }
-  .lib-section-head.FULLBODY { background: var(--full); }
-  .lib-body { background: var(--card); border-radius: 0 0 10px 10px; overflow: hidden; margin-bottom: 13px; }
-  .lib-item { padding: 10px 13px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); font-size: 13px; }
-  .lib-item:last-child { border-bottom: none; }
-  .lib-item button { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; padding: 0 4px; }
-
-  /* ─── CLIENT MODAL ─── */
-  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 90; display: none; }
-  .modal-overlay.show { display: flex; align-items: flex-end; justify-content: center; }
-  .modal { background: var(--card); border-radius: 18px 18px 0 0; padding: 20px 18px 40px; width: 100%; max-width: 520px; max-height: 85dvh; overflow-y: auto; }
-  .modal-title { font-size: 17px; font-weight: 800; margin-bottom: 16px; }
-  .modal-close { float: right; background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; line-height: 1; }
-  .client-list-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 13px; background: var(--card2); border-radius: 10px; margin-bottom: 8px; cursor: pointer; border: 2px solid transparent; transition: border-color .15s; }
-  .client-list-item.active { border-color: var(--accent); }
-  .client-list-item:hover { border-color: var(--muted); }
-  .client-name { font-weight: 700; font-size: 15px; }
-  .client-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .client-actions { display: flex; gap: 6px; }
-  .client-actions button { background: var(--card); border: none; border-radius: 7px; color: var(--muted); padding: 5px 8px; font-size: 13px; cursor: pointer; }
-  .client-actions .del { color: var(--accent); }
-
-  /* ─── ROUTINES PAGE ─── */
-  .routine-card { background: var(--card); border-radius: 12px; margin-bottom: 11px; overflow: hidden; }
-  .routine-header { padding: 13px 13px 10px; display: flex; justify-content: space-between; align-items: flex-start; }
-  .routine-name { font-weight: 800; font-size: 15px; }
-  .routine-day { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .routine-actions { display: flex; gap: 5px; }
-  .routine-actions button { background: var(--card2); border: none; border-radius: 7px; color: var(--muted); padding: 6px 9px; font-size: 12px; cursor: pointer; }
-  .routine-actions .load-btn { background: #1e3a5f; color: #93c5fd; font-weight: 700; }
-  .routine-actions .del { background: #1a0a0a; color: var(--accent); }
-  .routine-exercises { border-top: 1px solid var(--border); }
-  .routine-ex-row { padding: 9px 13px; border-bottom: 1px solid #12121f; font-size: 13px; }
-  .routine-ex-row:last-child { border-bottom: none; }
-  .routine-ex-name { font-weight: 600; margin-bottom: 3px; }
-  .routine-ex-sets { font-size: 12px; color: var(--muted); }
-
-  /* Routine builder */
-  .rbuilder-set { display: grid; grid-template-columns: 1fr 1fr 1fr 34px; gap: 6px; margin-bottom: 7px; align-items: center; }
-  .rbuilder-set input { padding: 10px 6px; text-align: center; font-size: 14px; }
-  .rbuilder-set-head { display: grid; grid-template-columns: 1fr 1fr 1fr 34px; gap: 6px; font-size: 11px; color: var(--muted); margin-bottom: 5px; text-align: center; }
-  .rbuilder-ex-block { background: var(--card2); border-radius: 10px; padding: 11px; margin-bottom: 9px; }
-  .rbuilder-ex-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-  .rbuilder-ex-name { font-weight: 700; font-size: 14px; }
-  .rbuilder-ex-del { background: none; border: none; color: var(--accent); font-size: 18px; cursor: pointer; }
-
-  /* Load routine banner */
-  .loaded-routine-banner { background: #1e3a5f; color: #93c5fd; border-radius: 8px; padding: 9px 12px; font-size: 13px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-  .loaded-routine-banner button { background: none; border: none; color: #93c5fd; font-size: 11px; font-weight: 700; cursor: pointer; opacity: 0.7; }
-
-  /* Setup overlay */
-  #setup { position: fixed; inset: 0; background: var(--bg); z-index: 100; overflow-y: auto; padding: 24px 20px 60px; max-width: 520px; margin: 0 auto; display: none; }
-  #setup.show { display: block; }
-  .setup-step { display: flex; gap: 12px; margin-bottom: 18px; }
-  .step-num { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; flex-shrink: 0; margin-top: 2px; }
-  .step-title { font-weight: 700; font-size: 14px; margin-bottom: 3px; }
-  .step-desc { font-size: 12px; color: var(--muted); line-height: 1.6; }
-  .step-desc code { background: var(--card); padding: 1px 5px; border-radius: 4px; font-size: 11px; color: #93c5fd; }
-
-  /* Empty state */
-  .empty { text-align: center; color: var(--muted); padding: 45px 20px; font-size: 14px; }
-
-  /* Toast */
-  #toast { position: fixed; bottom: 130px; left: 50%; transform: translateX(-50%); background: #166534; color: var(--green); padding: 10px 20px; border-radius: 20px; font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 200; white-space: nowrap; }
-  #toast.show { opacity: 1; }
-
-  .mb8 { margin-bottom: 8px; }
-  .mb10 { margin-bottom: 10px; }
-  .mb12 { margin-bottom: 12px; }
-  .section-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 7px; margin-top: 13px; }
-
-  /* ─── ROUTINE SESSION VIEW ─── */
-  .session-header { background: #1e3a5f; border-radius: 12px; padding: 13px 14px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
-  .session-header-left .session-name { font-weight: 800; font-size: 16px; color: #93c5fd; }
-  .session-header-left .session-sub { font-size: 12px; color: #6b9fd4; margin-top: 2px; }
-  .session-header button { background: rgba(255,255,255,0.1); border: none; border-radius: 8px; color: #93c5fd; padding: 6px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
-
-  .routine-ex-card { background: var(--card); border-radius: 12px; margin-bottom: 9px; overflow: hidden; border: 2px solid transparent; transition: border-color .15s; }
-  .routine-ex-card.done { border-color: var(--green); opacity: 0.7; }
-  .routine-ex-card.active-ex { border-color: var(--accent); }
-
-  .routine-ex-card-header { padding: 12px 13px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
-  .routine-ex-card-header:active { background: var(--card2); }
-  .rex-left { flex: 1; }
-  .rex-name { font-weight: 700; font-size: 14px; margin-bottom: 3px; display: flex; align-items: center; gap: 7px; }
-  .rex-done-badge { font-size: 11px; background: #052e16; color: var(--green); border-radius: 5px; padding: 1px 7px; }
-  .rex-planned { font-size: 12px; color: var(--muted); }
-  .rex-chevron { color: var(--muted); font-size: 16px; transition: transform .2s; flex-shrink: 0; margin-left: 8px; }
-  .rex-chevron.open { transform: rotate(90deg); }
-
-  .routine-ex-log-area { border-top: 1px solid var(--border); padding: 12px 13px; display: none; }
-  .routine-ex-log-area.open { display: block; }
-
-  .prev-best-inline { font-size: 12px; margin-bottom: 10px; padding: 6px 10px; border-radius: 7px; }
-  .prev-best-inline.has { background: #052e16; color: var(--green); }
-  .prev-best-inline.none { background: var(--card2); color: var(--muted); }
-
-  /* free-log section shown when no routine loaded */
-  #free-log-section { display: block; }
-  /* ─── PROGRESS MODE ─── */
-  .prog-mode-bar { display: flex; background: var(--card2); border-radius: 10px; padding: 3px; margin-bottom: 13px; }
-  .prog-mode-btn { flex: 1; border: none; border-radius: 8px; padding: 9px; font-size: 13px; font-weight: 700; cursor: pointer; background: none; color: var(--muted); transition: all .15s; font-family: inherit; }
-  .prog-mode-btn.active { background: var(--card); color: var(--text); }
-
-  /* Routine session list */
-  .routine-session-item { background: var(--card); border-radius: 10px; padding: 12px 13px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; cursor: pointer; border: 2px solid transparent; transition: border-color .15s; }
-  .routine-session-item:hover { border-color: var(--muted); }
-  .routine-session-item.sel-a { border-color: #e94560; background: #1a0d12; }
-  .routine-session-item.sel-b { border-color: #3b82f6; background: #0d1520; }
-  .rsi-date { font-size: 13px; font-weight: 700; flex: 1; }
-  .rsi-meta { font-size: 11px; color: var(--muted); }
-  .rsi-badge { font-size: 11px; font-weight: 700; border-radius: 5px; padding: 2px 8px; flex-shrink: 0; }
-  .rsi-badge.a { background: var(--accent); color: #fff; }
-  .rsi-badge.b { background: var(--blue); color: #fff; }
-
-  /* Compare panel */
-  .compare-panel { background: var(--card); border-radius: 12px; overflow: hidden; margin-bottom: 13px; }
-  .compare-header { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 10px 13px; border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
-  .compare-header .col-a { color: #e94560; }
-  .compare-header .col-b { color: #3b82f6; }
-  .compare-ex-block { border-bottom: 1px solid #12121f; }
-  .compare-ex-block:last-child { border-bottom: none; }
-  .compare-ex-name { padding: 9px 13px 4px; font-weight: 700; font-size: 13px; }
-  .compare-row { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 4px 13px 8px; font-size: 12px; gap: 4px; }
-  .compare-row .metric { color: var(--muted); font-size: 11px; align-self: center; }
-  .compare-val { font-weight: 700; font-size: 14px; }
-  .compare-val.better { color: var(--green); }
-  .compare-val.worse { color: var(--accent); }
-  .compare-val.same { color: var(--muted); }
-  .delta-badge { display: inline-block; font-size: 10px; font-weight: 700; border-radius: 4px; padding: 1px 5px; margin-left: 4px; }
-  .delta-badge.up { background: #052e16; color: var(--green); }
-  .delta-badge.dn { background: #2d0a0a; color: var(--accent); }
-  .delta-badge.eq { background: var(--card2); color: var(--muted); }
-
-  /* Summary compare row */
-  .compare-summary { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-  .compare-summary-card { border-radius: 10px; padding: 11px 8px; text-align: center; }
-  .compare-summary-card.neutral { background: var(--card); }
-  .compare-summary-card.col-a { background: #1a0d12; }
-  .compare-summary-card.col-b { background: #0d1520; }
-  .cs-val { font-size: 16px; font-weight: 800; }
-  .cs-val.a { color: #e94560; }
-  .cs-val.b { color: #3b82f6; }
-  .cs-label { font-size: 10px; color: var(--muted); margin-top: 2px; }
-
-  .compare-hint { font-size: 12px; color: var(--muted); text-align: center; padding: 14px 0 4px; }
-  .compare-selected-bar { background: var(--card2); border-radius: 10px; padding: 10px 13px; margin-bottom: 12px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .csb-slots { display: flex; gap: 8px; flex: 1; flex-wrap: wrap; }
-  .csb-slot { font-size: 12px; font-weight: 700; border-radius: 6px; padding: 4px 10px; }
-  .csb-slot.a { background: #1a0d12; color: #e94560; border: 1px solid #e94560; }
-  .csb-slot.b { background: #0d1520; color: #3b82f6; border: 1px solid #3b82f6; }
-  .csb-slot.empty { background: var(--card); color: var(--muted); border: 1px dashed var(--border); }
-  .csb-clear { background: none; border: none; color: var(--muted); font-size: 12px; cursor: pointer; flex-shrink: 0; }
-
-  /* ─── WORKOUT SESSION HISTORY ─── */
-  .workout-session-card { background: var(--card); border-radius: 12px; margin-bottom: 11px; overflow: hidden; }
-  .workout-session-header { padding: 12px 13px 10px; display: flex; justify-content: space-between; align-items: flex-start; cursor: pointer; }
-  .workout-session-header:active { background: var(--card2); }
-  .ws-left { flex: 1; }
-  .ws-title { font-weight: 800; font-size: 15px; margin-bottom: 3px; }
-  .ws-meta { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .ws-chevron { color: var(--muted); font-size: 18px; transition: transform .2s; margin-left: 8px; flex-shrink: 0; }
-  .ws-chevron.open { transform: rotate(90deg); }
-  .ws-exercises { border-top: 1px solid var(--border); }
-  .ws-ex-row { padding: 10px 13px; border-bottom: 1px solid #12121f; }
-  .ws-ex-row:last-child { border-bottom: none; }
-  .ws-ex-name { font-weight: 600; font-size: 13px; margin-bottom: 3px; }
-  .ws-ex-sets { font-size: 12px; color: var(--muted); }
-  .ws-ex-meta { font-size: 11px; color: #374151; margin-top: 2px; }
-  .ws-ex-meta b { color: var(--accent); }
-  .ws-actions { display: flex; gap: 5px; margin-left: 8px; flex-shrink: 0; }
-  .ws-actions button { background: var(--card2); border: none; border-radius: 7px; color: var(--muted); padding: 6px 9px; font-size: 13px; cursor: pointer; }
-  .ws-actions .del { background: #1a0a0a; color: var(--accent); }
-  .ws-open-body { display: none; }
-  .ws-open-body.open { display: block; }
-
-
-  /* ─── MUSCLE VOLUME SUMMARY ─── */
-  .muscle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-  .muscle-card { background: var(--card); border-radius: 10px; padding: 10px 12px; }
-  .muscle-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
-  .muscle-name { font-size: 12px; font-weight: 700; }
-  .muscle-sets { font-size: 13px; font-weight: 800; }
-  .muscle-bar-bg { background: var(--border); border-radius: 4px; height: 5px; width: 100%; }
-  .muscle-bar-fill { height: 5px; border-radius: 4px; transition: width .3s; }
-  .muscle-card.green .muscle-sets { color: var(--green); }
-  .muscle-card.yellow .muscle-sets { color: #fbbf24; }
-  .muscle-card.red .muscle-sets { color: var(--accent); }
-  .muscle-card.zero { opacity: 0.4; }
-  .muscle-secondary-tag { font-size: 10px; color: var(--muted); margin-top: 2px; }
-  .week-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; background: var(--card); border-radius: 10px; padding: 10px 13px; }
-  .week-nav button { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; padding: 0 8px; }
-  .week-nav-label { font-weight: 700; font-size: 14px; }
-  .muscle-section-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin: 14px 0 8px; }
-  .prog-mode-bar { display: flex; background: var(--card2); border-radius: 10px; padding: 3px; margin-bottom: 13px; }
-  .prog-mode-btn { flex: 1; border: none; border-radius: 8px; padding: 9px; font-size: 12px; font-weight: 700; cursor: pointer; background: none; color: var(--muted); transition: all .15s; font-family: inherit; }
-  .prog-mode-btn.active { background: var(--card); color: var(--text); }
-
-  .range-mode-bar { display:flex; background:var(--card2); border-radius:8px; padding:3px; margin-bottom:10px; }
-  .range-mode-btn { flex:1; border:none; border-radius:6px; padding:7px; font-size:12px; font-weight:700; cursor:pointer; background:none; color:var(--muted); font-family:inherit; transition:all .15s; }
-  .range-mode-btn.active { background:var(--card); color:var(--text); }
-  .custom-range-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
-  .custom-range-row input { font-size:13px; padding:9px 10px; }
-
-  /* ─── TIMER BAR ─── */
-  #timer-bar {
-    flex-shrink: 0;
-    background: #08081a;
-    border-top: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    padding: 7px 14px;
-    gap: 10px;
-    user-select: none;
-  }
-  #timer-display {
-    font-size: 22px;
-    font-weight: 800;
-    letter-spacing: 1px;
-    font-variant-numeric: tabular-nums;
-    min-width: 72px;
-    color: var(--text);
-    transition: color .2s;
-  }
-  #timer-display.running { color: var(--green); }
-  #timer-display.countdown { color: #fbbf24; }
-  #timer-display.done { color: var(--accent); }
-  .timer-btn {
-    background: var(--card);
-    border: none;
-    border-radius: 8px;
-    color: var(--text);
-    font-size: 16px;
-    width: 38px;
-    height: 38px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    transition: background .15s;
-  }
-  .timer-btn:active { background: var(--card2); }
-  .timer-btn.primary { background: var(--accent); }
-  .timer-btn.green   { background: #166534; }
-  #timer-presets {
-    display: flex;
-    gap: 5px;
-    flex: 1;
-    justify-content: flex-end;
-    flex-wrap: nowrap;
-    overflow: hidden;
-  }
-  .preset-btn {
-    background: var(--card2);
-    border: none;
-    border-radius: 7px;
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 700;
-    padding: 6px 8px;
-    cursor: pointer;
-    white-space: nowrap;
-    font-family: inherit;
-    transition: background .15s, color .15s;
-  }
-  .preset-btn:active, .preset-btn.active-preset { background: #1e3a5f; color: #93c5fd; }
-
-  .muscle-tag { display:inline-flex; align-items:center; gap:4px; background:var(--card2); border-radius:20px; padding:4px 10px; font-size:12px; font-weight:600; }
-  .muscle-tag button { background:none; border:none; color:var(--muted); cursor:pointer; font-size:14px; padding:0; line-height:1; }
-  .muscle-tag:first-child { background:#1e3a5f; color:#93c5fd; }
-
-
-  .drag-handle {
-    cursor: grab; color: var(--muted); font-size: 18px; padding: 0 8px 0 2px;
-    user-select: none; touch-action: none; flex-shrink: 0; opacity: .5;
-  }
-  .drag-handle:active { cursor: grabbing; }
-  .dragging { opacity: .35; }
-  .drag-over-top    { border-top: 2px solid var(--accent) !important; }
-  .drag-over-bottom { border-bottom: 2px solid var(--accent) !important; }
-  .routine-card { transition: opacity .15s; }
-  .rbuilder-ex-block { transition: opacity .15s; }
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0c0e13;--card:#151922;--card2:#1e2330;--line:#262c3a;--text:#eef0f6;--mute:#8a93a6;--acc:#7c83ff;--ok:#34d399;--bad:#f87171}
+html,body{height:100%;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+#app{display:flex;flex-direction:column;height:100dvh;max-width:520px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.pill{background:var(--card);border:0;color:var(--text);border-radius:20px;padding:7px 14px;font-size:14px;font-weight:600;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hr{display:flex;align-items:center;gap:12px}
+#dot{width:9px;height:9px;border-radius:50%;background:transparent}
+#dot.ok{background:var(--ok)}#dot.busy{background:#fbbf24}#dot.err{background:var(--bad)}
+.gear{background:none;border:0;font-size:20px;color:var(--mute)}
+main{flex:1;overflow-y:auto;padding:4px 16px 30px}
+nav{display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;border-top:2px solid transparent;margin-top:-1px;color:var(--mute);padding:14px 0;font-size:14px;font-weight:600}
+nav button.on{color:var(--acc);border-top-color:var(--acc)}
+h2{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.8px;margin:22px 0 8px;font-weight:600}
+.title{font-size:22px;font-weight:700}
+input,select{width:100%;background:var(--card);border:1.5px solid transparent;border-radius:10px;color:var(--text);padding:12px;font:inherit;outline:0;-webkit-appearance:none;appearance:none}
+input:focus,select:focus{border-color:var(--acc)}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:600;background:var(--card2);color:var(--text)}
+.btn.main{background:var(--acc);color:#fff}.btn.ok{background:var(--ok);color:#052e1f}
+.btn.sm{width:auto;display:inline-block;padding:8px 14px;font-size:14px}
+.btn.ghost{background:none;color:var(--mute)}.btn.danger{color:var(--bad)}
+.stack>*{margin-bottom:8px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>.fix{flex:none}
+.item{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);gap:10px;cursor:pointer}
+.item.nb{border:0;padding:0 0 10px;cursor:default}
+.item small,.mute{color:var(--mute);font-size:13px}
+.item .go{flex:1;background:none;border:0;color:var(--text);font:inherit;text-align:left;padding:0}
+.item .go b{display:block}.ok-t{color:var(--ok);font-size:14px}
+.x{background:none;border:0;color:var(--mute);font-size:20px;padding:4px 8px;line-height:1}
+.ex{padding:16px 0;border-bottom:1px solid var(--line)}
+.last{font-size:12px;color:var(--mute)}
+.set{display:grid;grid-template-columns:24px 1fr 1fr 46px;gap:10px;margin-bottom:8px;align-items:center}
+.set.lab{font-size:11px;color:var(--mute);text-align:center;margin-bottom:4px;letter-spacing:.5px}
+.set .n{color:var(--mute);text-align:center}
+.set input{text-align:center;padding:12px 4px;font-size:18px;font-weight:600;background:var(--card)}
+.set.done input{opacity:.5}
+.chk{height:46px;border:1.5px solid var(--line);border-radius:10px;background:none;color:var(--mute);font-size:18px}
+.chk.on{background:var(--ok);border-color:var(--ok);color:#052e1f}
+#sheet{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;z-index:50}
+#sheet.show{display:flex}
+#sheet-in{background:var(--bg);border:1px solid var(--line);width:100%;max-width:520px;max-height:88dvh;overflow-y:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom))}
+#sheet h3{margin-bottom:14px;font-size:18px;white-space:pre-line}
+#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:var(--text);color:#111;padding:9px 18px;border-radius:20px;font-size:14px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99;white-space:nowrap}
+#toast.show{opacity:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0}
+.stats div{text-align:center}.stats b{display:block;font-size:22px}.stats span{font-size:12px;color:var(--mute)}
+.pr{font-size:11px;color:#fbbf24;font-weight:700;margin-left:6px}
+.body{display:none;padding-bottom:6px}.body.open{display:block}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.on b{color:var(--acc)}
+canvas{max-height:220px}
 </style>
 </head>
 <body>
-
-<!-- SETUP OVERLAY -->
-<div id="setup">
-  <div style="font-size:24px;font-weight:800;margin-bottom:6px">🏋️ Gym Tracker</div>
-  <div style="font-size:13px;color:var(--muted);margin-bottom:26px">Connect Google Sheets for free cross-device sync</div>
-  <div class="setup-step"><div class="step-num">1</div><div><div class="step-title">Create a Google Sheet</div><div class="step-desc">Go to <code>sheets.new</code> and create a blank spreadsheet. Name it <b>Gym Tracker</b>.</div></div></div>
-  <div class="setup-step"><div class="step-num">2</div><div><div class="step-title">Open Apps Script</div><div class="step-desc">In the sheet, click <code>Extensions → Apps Script</code>. Delete any existing code.</div></div></div>
-  <div class="setup-step"><div class="step-num">3</div><div><div class="step-title">Paste the backend code</div><div class="step-desc">Copy everything from <code>Code.gs</code> and paste it into the editor. Press <code>Ctrl+S</code>.</div></div></div>
-  <div class="setup-step"><div class="step-num">4</div><div><div class="step-title">Deploy as a Web App</div><div class="step-desc">Click <code>Deploy → New Deployment</code>. Set type to <b>Web App</b>. Set <b>Who has access</b> to <b>Anyone</b>. Click <b>Deploy</b>. Copy the URL.</div></div></div>
-  <div class="setup-step"><div class="step-num">5</div><div><div class="step-title">Paste the URL below</div><div class="step-desc">Paste your deployment URL and tap Connect.</div></div></div>
-  <input type="url" id="setup-url" placeholder="https://script.google.com/macros/s/…/exec" style="margin-bottom:10px">
-  <div id="setup-error" style="color:var(--accent);font-size:13px;margin-bottom:10px;display:none"></div>
-  <button class="btn btn-primary mb10" onclick="connectSheet()" id="setup-connect-btn">Connect &amp; Open</button>
-  <button class="btn btn-ghost" onclick="skipSetup()">Use offline (no sync)</button>
-</div>
-
-<!-- CLIENT MODAL -->
-<div class="modal-overlay" id="client-modal" onclick="if(event.target===this)closeClientModal()">
-  <div class="modal">
-    <button class="modal-close" onclick="closeClientModal()">×</button>
-    <div class="modal-title">👥 Clients</div>
-
-    <div id="client-list"></div>
-
-    <div class="section-label" style="margin-top:18px">New Client</div>
-    <div class="mb8"><input type="text" id="new-client-name" placeholder="Full name…"></div>
-    <div class="mb10"><textarea id="new-client-notes" placeholder="Notes (age, goals, injuries…)" rows="2"></textarea></div>
-    <button class="btn btn-primary btn-sm" onclick="addClient()" style="width:auto;padding:10px 20px">+ Add Client</button>
-  </div>
-</div>
-
-<!-- ROUTINE BUILDER MODAL -->
-<div class="modal-overlay" id="routine-modal" onclick="if(event.target===this)closeRoutineModal()">
-  <div class="modal">
-    <button class="modal-close" onclick="closeRoutineModal()">×</button>
-    <div class="modal-title" id="routine-modal-title">📋 New Routine</div>
-
-    <div class="mb8"><input type="text" id="rname" placeholder="Routine name (e.g. Push A)…"></div>
-    <div style="margin-bottom:10px">
-      <div style="font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:700">Tags <span style="font-weight:400;opacity:.6">(tap to toggle)</span></div>
-      <div id="rbuilder-tag-toggles" style="display:flex;flex-wrap:wrap;gap:6px"></div>
-    </div>
-
-    <div class="section-label">Exercises</div>
-    <div style="display:flex;gap:6px;margin-bottom:8px;align-items:center">
-      <select id="radd-ex" style="flex:1;height:40px"></select>
-      <button onclick="rbuilderAddEx()" style="background:#1e3a5f;color:#93c5fd;border:none;border-radius:8px;padding:0 14px;height:40px;font-weight:700;cursor:pointer;flex-shrink:0;white-space:nowrap;font-family:inherit;font-size:13px">+ Add</button>
-    </div>
-    <div id="rbuilder-exercises"></div>
-
-    <button class="btn btn-primary" onclick="saveRoutine()" style="margin-top:10px" id="routine-save-btn">💾 Save Routine</button>
-  </div>
-</div>
-
-<!-- MAIN APP -->
 <div id="app">
-  <div class="header">
-    <div class="header-left">
-      <div style="font-size:18px;font-weight:800;flex-shrink:0">🏋️</div>
-      <button id="client-pill" onclick="openClientModal()">Me</button>
-    </div>
-    <div class="header-actions">
-      <span id="sync-badge" class="sync-badge" style="display:none"></span>
-      <button class="icon-btn" onclick="syncNow()" title="Sync">↻</button>
-      <button class="icon-btn" onclick="showSetup()" title="Settings">⚙️</button>
-    </div>
-  </div>
-
-  <div class="tabs">
-    <button class="tab active" onclick="switchTab('log')" id="tab-log"><span class="tab-icon">📝</span>Log</button>
-    <button class="tab" onclick="switchTab('routines')" id="tab-routines"><span class="tab-icon">📋</span>Routines</button>
-    <button class="tab" onclick="switchTab('progress')" id="tab-progress"><span class="tab-icon">📈</span>Progress</button>
-    <button class="tab" onclick="switchTab('history')" id="tab-history"><span class="tab-icon">🕘</span>History</button>
-    <button class="tab" onclick="switchTab('library')" id="tab-library"><span class="tab-icon">⚙️</span>Library</button>
-  </div>
-
-  <!-- LOG PAGE -->
-  <div class="page active" id="page-log">
-
-    <!-- ROUTINE SESSION VIEW -->
-    <div id="session-view" style="display:none">
-      <div class="session-header">
-        <div class="session-header-left">
-          <div class="session-name" id="session-name"></div>
-          <div class="session-sub" id="session-sub"></div>
-        </div>
-        <button onclick="endWorkout()">✕ End</button>
-      </div>
-      <div style="margin-bottom:12px">
-        <input type="date" id="log-date-session" style="max-width:160px">
-      </div>
-      <div id="session-exercises"></div>
-    </div>
-
-    <!-- FREE LOG -->
-    <div id="free-log-section">
-      <div class="row2">
-        <input type="date" id="log-date">
-      </div>
-      <select id="log-exercise" class="mb10" onchange="onExerciseChange()">
-        <option value="">— Select exercise —</option>
-      </select>
-      <div id="prev-banner" style="display:none"></div>
-      <div id="sets-section" style="display:none">
-        <div class="sets-header"><span>#</span><span>Reps</span><span>kg</span><span></span></div>
-        <div id="sets-container"></div>
-        <button class="btn btn-add-set" onclick="addSet()">+ Add Set</button>
-      </div>
-      <button class="btn btn-primary" id="save-btn" onclick="saveEntry()" disabled>💾 Save Exercise</button>
-      <button class="btn btn-ghost" id="cancel-btn" style="display:none;margin-top:8px" onclick="cancelEdit()">Cancel Edit</button>
-    </div>
-  </div>
-
-  <!-- ROUTINES PAGE -->
-  <div class="page" id="page-routines">
-    <button class="btn btn-blue mb12" onclick="openRoutineModal()">+ New Routine</button>
-    <div id="routines-content"></div>
-  </div>
-
-  <!-- PROGRESS PAGE -->
-  <div class="page" id="page-progress">
-    <div class="prog-mode-bar">
-      <button class="prog-mode-btn active" id="prog-mode-exercise" onclick="setProgMode('exercise')">Exercise</button>
-      <button class="prog-mode-btn" id="prog-mode-routine" onclick="setProgMode('routine')">Routine</button>
-      <button class="prog-mode-btn" id="prog-mode-muscles" onclick="setProgMode('muscles')">Muscles</button>
-    </div>
-    <div id="prog-exercise-mode">
-      <div class="mb10">
-        <select id="prog-exercise" onchange="renderProgress()"></select>
-      </div>
-      <div id="progress-content"></div>
-    </div>
-    <div id="prog-routine-mode" style="display:none">
-      <div class="mb10">
-        <select id="prog-routine-select" onchange="renderRoutineProgress()">
-          <option value="">— Select routine —</option>
-        </select>
-      </div>
-      <div id="routine-progress-content"></div>
-    </div>
-    <div id="prog-muscles-mode" style="display:none">
-      <div id="muscles-content"></div>
-    </div>
-  </div>
-
-  <!-- HISTORY PAGE -->
-  <div class="page" id="page-history">
-    <div id="history-content"></div>
-  </div>
-
-  <!-- LIBRARY PAGE -->
-  <div class="page" id="page-library">
-    <div class="card mb10">
-      <div class="card-title">Add Exercise</div>
-      <div class="mb8"><input type="text" id="new-ex-name" placeholder="Exercise name…"></div>
-      <div style="font-size:11px;color:var(--muted);margin-bottom:5px;font-weight:700">Muscles Worked</div>
-      <div id="new-ex-muscles-tags" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;min-height:28px"></div>
-      <div style="display:flex;gap:6px;margin-bottom:10px;align-items:center">
-        <select id="new-ex-muscle-pick" style="flex:1;height:40px"></select>
-        <button onclick="newExAddMuscle()" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:0 14px;height:40px;font-size:15px;font-weight:700;cursor:pointer;flex-shrink:0">+</button>
-        <button onclick="newExAddCustomMuscle()" style="background:var(--card2);color:var(--muted);border:none;border-radius:8px;padding:0 10px;height:40px;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;white-space:nowrap">+ New</button>
-      </div>
-      <button class="btn btn-primary" onclick="addExercise()" style="font-size:14px;padding:10px">+ Add to Library</button>
-    </div>
-    <div class="card mb10">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
-        <input type="text" id="lib-search" placeholder="Search exercises…" oninput="renderLibrary()" style="flex:1">
-      </div>
-    </div>
-    <div id="library-content"></div>
-  </div></div>
+  <header>
+    <button class="pill" id="who" onclick="clientSheet()"></button>
+    <div class="hr"><button class="gear" onclick="pull()" title="Sync now" style="padding:8px"><span id="dot" style="display:block"></span></button><button class="gear" onclick="settings()">⚙️</button></div>
+  </header>
+  <main id="main"></main>
+  <nav id="nav"></nav>
 </div>
-
-<!-- EDIT EXERCISE MODAL -->
-<div class="modal-overlay" id="edit-ex-modal" onclick="if(event.target===this)closeEditExModal()" style="z-index:160">
-  <div class="modal">
-    <button class="modal-close" onclick="closeEditExModal()">×</button>
-    <div class="modal-title">✏️ Edit Exercise</div>
-    <div class="mb8"><input type="text" id="edit-ex-name" placeholder="Exercise name…"></div>
-    <div style="font-size:11px;color:var(--muted);margin-bottom:5px;font-weight:700">Muscles Worked</div>
-    <div id="edit-ex-muscles-tags" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;min-height:28px"></div>
-    <div style="display:flex;gap:6px;margin-bottom:12px;align-items:center">
-      <select id="edit-ex-muscle-pick" style="flex:1;height:40px"></select>
-      <button onclick="editExAddMuscle()" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:0 14px;height:40px;font-size:15px;font-weight:700;cursor:pointer;flex-shrink:0">+</button>
-      <button onclick="editExAddCustomMuscle()" style="background:var(--card2);color:var(--muted);border:none;border-radius:8px;padding:0 10px;height:40px;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;white-space:nowrap">+ New</button>
-    </div>
-    <button class="btn btn-primary" onclick="saveEditEx()">💾 Save</button>
-  </div>
-</div>
-
-<!-- EDIT ENTRY MODAL -->
-<div class="modal-overlay" id="edit-entry-modal" onclick="if(event.target===this)closeEditEntryModal()" style="z-index:150">
-  <div class="modal">
-    <button class="modal-close" onclick="closeEditEntryModal()">×</button>
-    <div class="modal-title" id="edit-entry-title">Edit Exercise</div>
-    <div style="margin-bottom:12px">
-      <div style="font-size:11px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;font-weight:700">Date</div>
-      <input type="date" id="edit-entry-date">
-    </div>
-    <div style="font-size:11px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;font-weight:700">Sets</div>
-    <div class="sets-header"><span>#</span><span>Reps</span><span>kg</span><span></span></div>
-    <div id="edit-entry-sets"></div>
-    <button class="btn btn-add-set" onclick="editModalAddSet()" style="margin-bottom:14px">+ Add Set</button>
-    <button class="btn btn-primary" onclick="saveEditEntry()">💾 Save Changes</button>
-  </div>
-</div>
-
-<!-- CUSTOM CONFIRM MODAL -->
-<div class="modal-overlay" id="confirm-overlay" style="z-index:999">
-  <div class="modal">
-    <div class="modal-title" style="font-size:16px;margin-bottom:12px" id="confirm-msg"></div>
-    <div style="display:flex;gap:10px;margin-top:4px">
-      <button class="btn btn-ghost" id="confirm-cancel" style="flex:1">Cancel</button>
-      <button class="btn btn-primary" id="confirm-ok" style="flex:1;background:var(--accent)">Delete</button>
-    </div>
-  </div>
-</div>
-
+<div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheet-in"></div></div>
 <div id="toast"></div>
 
-
 <script>
-let rbuilderTags = []; // must be declared before openRoutineModal/saveRoutine
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const maxW=s=>s.length?Math.max(...s.map(x=>x.w)):0;
+const maxR=s=>s.length?Math.max(...s.map(x=>x.r)):0;
+const vol=s=>s.reduce((t,x)=>t+x.r*x.w,0);
+const av=(src,n)=>src?`<img src="${esc(src)}" style="width:${n}px;height:${n}px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px">`:`<span style="margin-right:6px">👤</span>`;
+const cl=el=>{if(el.value.includes("-"))el.value=el.value.replace(/-/g,"");return el.value};
+const fmtSets=s=>s.map(x=>x.r+"×"+(x.w>0?x.w+"kg":"BW")).join("  ");
+const ago=d=>{const n=Math.round((new Date(today())-new Date(d))/864e5);return n<=0?"today":n===1?"yesterday":n+" days ago"};
 
-// ─── Core helpers ─────────────────────────────────────────────────────────────
-function esc(str) {
-  return String(str ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+const S={logs:[],library:[],routines:[],clients:[],client:null,meName:"Me",meAvatar:"",meRow:null,
+  url:localStorage.getItem("gym_script_url")||"",tab:"workout",w:null,q:[],openHist:new Set(),prog:"",re:null};
 
-
-// ─── Utility helpers ──────────────────────────────────────────────────────────
-function toast(msg, duration) {
-  const el = document.getElementById("toast");
-  if (!el) return;
-  el.textContent = msg;
-  el.style.display = "block";
-  setTimeout(() => { el.style.display = "none"; }, duration || 2500);
-}
-
-function customConfirm(msg, onOk, onCancel) {
-  const overlay = document.getElementById("confirm-overlay");
-  const msgEl   = document.getElementById("confirm-msg");
-  const okBtn   = document.getElementById("confirm-ok");
-  const cancelBtn = document.getElementById("confirm-cancel");
-  if (!overlay) { if (confirm(msg)) onOk(); else if (onCancel) onCancel(); return; }
-  msgEl.textContent = msg;
-  overlay.classList.add("show");
-  const cleanup = () => overlay.classList.remove("show");
-  okBtn.onclick     = () => { cleanup(); onOk(); };
-  cancelBtn.onclick = () => { cleanup(); if (onCancel) onCancel(); };
-}
-
-
-
-// ─── State ────────────────────────────────────────────────────────────────────
-// Default routine tags
-const DEFAULT_TAGS = ["Upper","Lower","Full Body","Push","Pull","Legs","Arms","Cardio"];
-
-// All trackable muscles
-const ALL_MUSCLES = [
-  "Chest","Front Delts","Side Delts","Rear Delts","Triceps","Biceps",
-  "Traps","Lats","Rhomboids","Erector Spinae",
-  "Quads","Hamstrings","Glutes","Calves","Hip Flexors",
-  "Abs","Obliques","Forearms"
-];
-
-// Recommended weekly sets per muscle (min–max for hypertrophy)
-const DEFAULT_MUSCLE_TARGETS = {
-  "Chest":10,"Front Delts":8,"Side Delts":12,"Rear Delts":12,"Triceps":10,"Biceps":12,
-  "Traps":10,"Lats":12,"Rhomboids":10,"Erector Spinae":8,
-  "Quads":12,"Hamstrings":10,"Glutes":12,"Calves":10,"Hip Flexors":6,
-  "Abs":10,"Obliques":8,"Forearms":6
-};
-
-// Default exercise library: { dayId: [{ name, primary, secondary }] }
-const DEFAULT_LIBRARY = {
-  UPPER:    [
-    {name:"Bench Press",muscles:["Chest","Triceps"]},
-    {name:"Incline Bench Press",muscles:["Chest","Front Delts"]},
-    {name:"Overhead Press",muscles:["Front Delts","Triceps"]},
-    {name:"Pull-Ups",muscles:["Lats","Biceps"]},
-    {name:"Lat Pulldown",muscles:["Lats","Biceps"]},
-    {name:"Barbell Row",muscles:["Rhomboids","Biceps"]},
-    {name:"Cable Row",muscles:["Rhomboids","Biceps"]},
-    {name:"Dumbbell Fly",muscles:["Chest","Front Delts"]},
-    {name:"Tricep Pushdown",muscles:["Triceps"]},
-    {name:"Skull Crushers",muscles:["Triceps"]},
-    {name:"Bicep Curl",muscles:["Biceps"]},
-    {name:"Hammer Curl",muscles:["Biceps","Forearms"]},
-    {name:"Face Pull",muscles:["Rear Delts","Traps"]},
-    {name:"Lateral Raise",muscles:["Side Delts"]},
-    {name:"Chest Dip",muscles:["Chest","Triceps"]},
-  ],
-  LOWER:    [
-    {name:"Squat",muscles:["Quads","Glutes"]},
-    {name:"Front Squat",muscles:["Quads"]},
-    {name:"Romanian Deadlift",muscles:["Hamstrings","Glutes"]},
-    {name:"Leg Press",muscles:["Quads","Glutes"]},
-    {name:"Leg Curl",muscles:["Hamstrings"]},
-    {name:"Leg Extension",muscles:["Quads"]},
-    {name:"Calf Raise",muscles:["Calves"]},
-    {name:"Hip Thrust",muscles:["Glutes","Hamstrings"]},
-    {name:"Bulgarian Split Squat",muscles:["Quads","Glutes"]},
-    {name:"Walking Lunge",muscles:["Quads","Glutes"]},
-    {name:"Hack Squat",muscles:["Quads"]},
-    {name:"Sumo Deadlift",muscles:["Glutes","Hamstrings"]},
-  ],
-  FULLBODY: [
-    {name:"Deadlift",muscles:["Erector Spinae","Hamstrings"]},
-    {name:"Power Clean",muscles:["Traps","Quads"]},
-    {name:"Thruster",muscles:["Quads","Front Delts"]},
-    {name:"Kettlebell Swing",muscles:["Glutes","Hamstrings"]},
-    {name:"Farmers Carry",muscles:["Traps","Forearms"]},
-    {name:"Arnold Press",muscles:["Front Delts","Side Delts"]},
-    {name:"Goblet Squat",muscles:["Quads","Glutes"]},
-  ],
-  PUSH: [
-    {name:"Bench Press",muscles:["Chest","Triceps"]},
-    {name:"Incline Bench Press",muscles:["Chest","Front Delts"]},
-    {name:"Overhead Press",muscles:["Front Delts","Triceps"]},
-    {name:"Dumbbell Fly",muscles:["Chest","Front Delts"]},
-    {name:"Tricep Pushdown",muscles:["Triceps"]},
-    {name:"Skull Crushers",muscles:["Triceps"]},
-    {name:"Lateral Raise",muscles:["Side Delts"]},
-    {name:"Chest Dip",muscles:["Chest","Triceps"]},
-  ],
-  PULL: [
-    {name:"Pull-Ups",muscles:["Lats","Biceps"]},
-    {name:"Lat Pulldown",muscles:["Lats","Biceps"]},
-    {name:"Barbell Row",muscles:["Rhomboids","Biceps"]},
-    {name:"Cable Row",muscles:["Rhomboids","Biceps"]},
-    {name:"Bicep Curl",muscles:["Biceps"]},
-    {name:"Hammer Curl",muscles:["Biceps","Forearms"]},
-    {name:"Face Pull",muscles:["Rear Delts","Traps"]},
-    {name:"T-Bar Row",muscles:["Traps","Rear Delts"]},
-  ],
-};
-
-let state = {
-  clients: [],
-  activeClientId: null,
-  logs: [],
-  library: [],            // flat array of {name, muscles:[]}
-  routineTags: JSON.parse(JSON.stringify(DEFAULT_TAGS)), // available tags for routines
-  exMeta: {},             // { exerciseName: { muscles: [] } }
-  customMuscles: [],      // user-added muscle names
-  meAvatar: "",
-  meName: "Me (Trainer)",
-  meNotes: "",
-  muscleTargets: {}, // overrides: { clientId_muscle: number }
-  routines: [],
-  scriptUrl: localStorage.getItem("gym_script_url") || "",
-  editId: null,
-  sets: [],
-  chartInstance: null,
-  chartInstanceVol: null,
-  loadedRoutine: null,
-  sessionDone: {},
-  sessionOpenIdx: null,
-  sessionInputs: {}, // { "ei-si": {r, w} } — persists across re-renders
-  loadedRoutineSnapshot: null, // JSON snapshot of exercises at load time
-  currentWorkoutSessionId: null,
-  currentWorkoutWeekLabel: null,
-  editRoutineId: null,
-  rbuilderExercises: [],
-};
-
-// Tag color helper — simple hash-based color for any tag string
-function tagColor(tag) {
-  const colors = ["#1565c0","#2e7d32","#6a1b9a","#b45309","#0e7490","#7b3f00","#1a5276","#4a235a"];
-  let h = 0; for (let i=0; i<tag.length; i++) h = (h*31+tag.charCodeAt(i)) & 0xffff;
-  return colors[h % colors.length];
-}
-
-
-// Render tag pills for a routine (tags is array of strings)
-function tagPills(tags) {
-  if (!tags || !tags.length) return '<span style="color:var(--muted);font-size:11px">No tags</span>';
-  return tags.map(t => {
-    const c = tagColor(t);
-    return '<span style="background:' + c + ';color:#fff;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:700;display:inline-block">' + esc(t) + '</span>';
-  }).join(" ");
-}
-// Legacy compat — some history entries have a .day string field
-// Legacy stub — dayLabel removed, routines now use tags
-function dayLabel(x) { return x || ""; }
-
-function dayBadge(day) {
-  if (!day) return "";
-  const c = tagColor(day);
-  return '<span style="background:' + c + ';color:#fff;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:700;display:inline-block">' + esc(day) + '</span>';
-}
-// Build exMeta from library
-function rebuildExMeta() {
-  state.exMeta = {};
-  (Array.isArray(state.library) ? state.library : Object.values(state.library).flat()).forEach(ex => {
-    if (!ex || !ex.name) return;
-    if (!ex.muscles) ex.muscles = [ex.primary, ex.secondary].filter(Boolean);
-    state.exMeta[ex.name] = { muscles: ex.muscles || [] };
+function normLib(l){
+  const seen=new Set(),out=[];
+  (Array.isArray(l)?l:Object.values(l||{}).flat()).forEach(e=>{
+    const o=typeof e==="string"?{name:e,muscles:[]}:{name:e.name,muscles:e.muscles||[e.primary,e.secondary].filter(Boolean)};
+    if(o.name&&!seen.has(o.name)){seen.add(o.name);out.push(o)}
   });
+  return out;
+}
+const DEFAULT_LIB=["Bench Press","Incline Bench Press","Overhead Press","Pull-Ups","Lat Pulldown","Barbell Row","Cable Row","Bicep Curl","Tricep Pushdown","Lateral Raise","Squat","Romanian Deadlift","Leg Press","Leg Curl","Calf Raise","Hip Thrust","Deadlift"].map(name=>({name,muscles:[]}));
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem("gym_data_v2")||"{}");
+    S.logs=d.logs||[];S.routines=d.routines||[];S.clients=d.clients||[];
+    S.client=d.activeClientId??null;S.meName=d.meName||"Me";S.meAvatar=d.meAvatar||"";
+    S.library=d.library?normLib(d.library):DEFAULT_LIB;
+  }catch{S.library=DEFAULT_LIB}
+  try{S.q=JSON.parse(localStorage.getItem("gym_queue")||"[]")}catch{S.q=[]}
+  try{const a=JSON.parse(localStorage.getItem("gym_active")||"null");if(a)S.w=a}catch{}
+}
+function persist(){
+  let old={};try{old=JSON.parse(localStorage.getItem("gym_data_v2")||"{}")}catch{}
+  localStorage.setItem("gym_data_v2",JSON.stringify({...old,logs:S.logs,library:S.library,routines:S.routines,clients:S.clients,activeClientId:S.client,meName:S.meName,meAvatar:S.meAvatar}));
+  if(S.w)localStorage.setItem("gym_active",JSON.stringify(S.w));else localStorage.removeItem("gym_active");
 }
 
-// Get display string for an exercise's muscles
-function exMuscleStr(exName) {
-  const m = state.exMeta[exName] || {};
-  return (m.muscles || []).join(" · ");
+// ── API (same Apps Script backend) ──────────────────────
+async function api(action,data,id){
+  if(action==="getAll"){const r=await fetch(S.url+"?"+new URLSearchParams({action}));return r.json()}
+  const b=new URLSearchParams({action});
+  if(data!=null)b.append("data",JSON.stringify(data));
+  if(id!=null)b.append("id",String(id));
+  const r=await fetch(S.url,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:b.toString()});
+  return r.json();
 }
-
-// Add a custom muscle globally
-function addCustomMuscle(name) {
-  const n = name.trim();
-  if (!n || state.customMuscles.includes(n) || ALL_MUSCLES.includes(n)) return false;
-  state.customMuscles.push(n);
-  persist();
-  return true;
-}
-
-// Get exercise names for a day (backwards-compatible: supports old string arrays)
-function exNamesForDay(dayId) {
-  return (state.library[dayId] || []).map(e => typeof e === "string" ? e : e.name);
-}
-// Get full exercise objects for a day
-function exObjsForDay(dayId) {
-  return (state.library[dayId] || []).map(e => typeof e === "string" ? {name:e,primary:"",secondary:""} : e);
-}
-const maxW = sets => sets.length ? Math.max(...sets.map(s => s.w)) : 0;
-const vol  = sets => sets.reduce((t, s) => t + s.r * s.w, 0);
-const todayStr = () => {
-  const d = new Date();
-  const yyyy = d.getFullYear();
-  const mm   = String(d.getMonth() + 1).padStart(2, '0');
-  const dd   = String(d.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
-};
-const activeClientId = () => state.activeClientId;
-const clientLogs = () => {
-  const activeId = state.activeClientId;
-  return state.logs.filter(l => {
-    const lid = l.clientId === "" || l.clientId === undefined ? null : l.clientId;
-    return lid === activeId;
-  });
-};
-
-// ─── Init ─────────────────────────────────────────────────────────────────────
-window.addEventListener("DOMContentLoaded", () => {
-  document.getElementById("log-date").value = todayStr();
-  document.addEventListener("change", e => {
-    if (e.target.id === "log-date-session" && state.loadedRoutine) {
-      state.currentWorkoutWeekLabel = getWeekLabel(e.target.value);
-      renderSessionView();
-    }
-  });
-  loadLocal();
-  renderAll();
-  if (!state.scriptUrl) {
-    document.getElementById("setup").classList.add("show");
-  } else {
-    syncNow();
+// Every change is queued, then sent in order. Nothing is lost if you are offline:
+// the queue is kept on the device and retried later.
+const saveQ=()=>localStorage.setItem("gym_queue",JSON.stringify(S.q));
+let flushing=false;
+function push(action,data,id){
+  if(!S.url)return;
+  if(action.startsWith("save"))S.q=S.q.filter(o=>o.action!==action);
+  if(action==="deleteLog"){
+    const unsent=S.q.some(o=>o.action==="addLog"&&o.data.id===id);
+    S.q=S.q.filter(o=>!(o.data&&o.data.id===id&&(o.action==="addLog"||o.action==="updateLog")));
+    if(unsent){saveQ();return}
   }
-});
-
-function loadLocal() {
-  const cached = localStorage.getItem("gym_data_v2");
-  if (cached) {
-    const d = JSON.parse(cached);
-    state.logs     = d.logs     || [];
-    state.clients  = d.clients  || [];
-    state.routines = d.routines || [];
-    state.activeClientId = d.activeClientId !== undefined ? d.activeClientId : null;
-    state.muscleTargets = d.muscleTargets || {};
-    state.customMuscles = d.customMuscles || [];
-    state.meAvatar      = d.meAvatar      || "";
-    state.meName        = d.meName        || "Me (Trainer)";
-    state.meNotes       = d.meNotes        || "";
-    state.routineTags   = d.routineTags   || JSON.parse(JSON.stringify(DEFAULT_TAGS));
-    // Migrate old day-keyed library OR load flat library
-    if (Array.isArray(d.library)) {
-      // Already flat
-      state.library = d.library.map(e => typeof e === "string" ? {name:e,muscles:[]} : e);
-    } else if (d.library && typeof d.library === "object") {
-      // Old format: { UPPER: [...], LOWER: [...] } — flatten + deduplicate
-      const seen = new Set();
-      state.library = [];
-      Object.values(d.library).forEach(arr => {
-        arr.forEach(e => {
-          const obj = typeof e === "string" ? {name:e,muscles:[]} : {
-            name: e.name,
-            muscles: e.muscles || [e.primary, e.secondary].filter(Boolean)
-          };
-          if (obj.name && !seen.has(obj.name)) {
-            seen.add(obj.name);
-            state.library.push(obj);
-          }
-        });
-      });
-    } else {
-      state.library = buildDefaultFlatLibrary();
-    }
-  } else {
-    state.library = buildDefaultFlatLibrary();
-  }
-  rebuildExMeta();
-  const sessionCache = localStorage.getItem("gym_active_session");
-  if (sessionCache) {
-    try {
-      const s = JSON.parse(sessionCache);
-      state.loadedRoutine           = s.loadedRoutine           || null;
-      state.sessionDone             = s.sessionDone             || {};
-      state.sessionInputs           = s.sessionInputs           || {};
-      state.currentWorkoutSessionId = s.currentWorkoutSessionId || null;
-      state.currentWorkoutWeekLabel = s.currentWorkoutWeekLabel || null;
-    } catch {}
-  }
+  S.q.push({action,data:data==null?null:JSON.parse(JSON.stringify(data)),id});saveQ();flush();
 }
-
-function buildDefaultFlatLibrary() {
-  const seen = new Set();
-  const flat = [];
-  Object.values(DEFAULT_LIBRARY).forEach(arr => {
-    arr.forEach(e => {
-      if (!seen.has(e.name)) {
-        seen.add(e.name);
-        flat.push({ name: e.name, muscles: e.muscles || [] });
+async function flush(){
+  if(flushing||!S.url||!S.q.length)return;
+  flushing=true;setSync("busy");
+  try{
+    while(S.q.length){
+      const o=S.q[0],r=await api(o.action,o.action==="addLog"?{...o.data,id:undefined}:o.data,o.id);
+      if(!r||r.error)throw 0;
+      if(o.action==="addLog"&&r.id){
+        const old=o.data.id,l=S.logs.find(x=>x.id===old);if(l)l.id=r.id;
+        S.q.forEach(x=>{if(x.id===old)x.id=r.id;if(x.data&&x.data.id===old)x.data.id=r.id});persist();
       }
-    });
-  });
-  return flat;
-}
-
-function persist() {
-  localStorage.setItem("gym_data_v2", JSON.stringify({
-    logs: state.logs,
-    library: state.library,
-    routineTags: state.routineTags,
-    clients: state.clients,
-    routines: state.routines,
-    activeClientId: state.activeClientId,
-    muscleTargets: state.muscleTargets,
-    customMuscles: state.customMuscles,
-    meAvatar: state.meAvatar,
-    meName:   state.meName,
-    meNotes:  state.meNotes,
-  }));
-  // Persist active session separately so it survives page close
-  if (state.loadedRoutine) {
-    localStorage.setItem("gym_active_session", JSON.stringify({
-      loadedRoutine: state.loadedRoutine,
-      sessionDone: state.sessionDone,
-      sessionInputs: state.sessionInputs,
-      currentWorkoutSessionId: state.currentWorkoutSessionId,
-      currentWorkoutWeekLabel: state.currentWorkoutWeekLabel,
-    }));
-  } else {
-    localStorage.removeItem("gym_active_session");
-  }
-}
-
-function renderAll() {
-  updateClientPill();
-  populateMuscleDropdowns();
-  populateTagPicker();
-  renderExerciseDropdown();
-  renderProgExerciseDropdown();
-  renderRoutineProgressDropdown();
-  renderHistory();
-  renderLibrary();
-  renderRoutines();
-  if (progMode === "muscles") renderMuscleVolume();
-  if (state.loadedRoutine) renderSessionView();
-}
-
-// ─── Setup ────────────────────────────────────────────────────────────────────
-async function connectSheet() {
-  const url = document.getElementById("setup-url").value.trim();
-  if (!url) return;
-  const btn = document.getElementById("setup-connect-btn");
-  btn.textContent = "Connecting…"; btn.disabled = true;
-  const err = document.getElementById("setup-error");
-  err.style.display = "none";
-  try {
-    const res = await fetchApi(url, "getAll");
-    if (res.error) throw new Error(res.error);
-    state.scriptUrl = url;
-    localStorage.setItem("gym_script_url", url);
-    if (res.logs) {
-      state.logs = res.logs.map(l => ({
-        ...l,
-        clientId: (l.clientId === "" || l.clientId === undefined) ? null : l.clientId
-      }));
+      S.q.shift();saveQ();
     }
-    if (res.library) {
-      if (Array.isArray(res.library)) {
-        state.library = res.library.map(e => typeof e === "string" ? {name:e,muscles:[]} : {
-          name: e.name, muscles: e.muscles || [e.primary, e.secondary].filter(Boolean)
-        });
-      } else if (typeof res.library === "object") {
-        const seen = new Set();
-        state.library = [];
-        Object.values(res.library).forEach(arr => {
-          (arr || []).forEach(e => {
-            const obj = typeof e === "string" ? {name:e,muscles:[]} : {
-              name: e.name, muscles: e.muscles || [e.primary, e.secondary].filter(Boolean)
-            };
-            if (obj.name && !seen.has(obj.name)) { seen.add(obj.name); state.library.push(obj); }
-          });
-        });
-      }
-    }
-    if (res.clients) {
-      const me = res.clients.find(c => c.id === "__me__");
-      if (me) {
-        state.meAvatar = me.avatar || "";
-        state.meName   = me.meName  || "Me (Trainer)";
-        state.meNotes  = me.meNotes || "";
-      }
-      state.clients = res.clients.filter(c => c.id !== "__me__");
-    }
-    if (res.routines)      state.routines      = res.routines;
-    if (res.routineTags && res.routineTags.length) state.routineTags = res.routineTags;
-    if (res.muscleTargets) state.muscleTargets = res.muscleTargets;
-    rebuildExMeta();
-    persist();
-    document.getElementById("setup").classList.remove("show");
-    setBadge("ok");
-    renderAll();
-    toast("✅ Connected!");
-  } catch(e) {
-    err.textContent = "Could not connect. Check URL and 'Anyone' access.";
-    err.style.display = "block";
+    setSync("ok");
+  }catch{setSync("err")}
+  flushing=false;
+}
+const pushClients=()=>push("saveClients",S.meRow?[...S.clients,S.meRow]:S.clients);
+function setSync(s){const d=$("dot");d.className=s||"";d.title=s==="ok"?"Synced":s==="busy"?"Syncing…":s==="err"?(S.q.length?"Offline – "+S.q.length+" change"+(S.q.length>1?"s":"")+" waiting to upload":"Couldn’t reach the sheet"):""}
+async function pull(quiet){
+  if(!S.url)return;
+  await flush();
+  if(S.q.length){setSync("err");if(!quiet)toast("Waiting to upload your changes…");return}
+  setSync("busy");
+  try{
+    const r=await api("getAll");if(r.error)throw 0;
+    if(S.q.length)return;
+    if(r.logs)S.logs=r.logs.map(l=>({...l,clientId:l.clientId===""||l.clientId===undefined?null:l.clientId}));
+    if(r.library)S.library=normLib(r.library);
+    if(r.clients){S.meRow=r.clients.find(c=>c.id==="__me__")||null;if(S.meRow){if(S.meRow.meName)S.meName=S.meRow.meName;S.meAvatar=S.meRow.avatar||S.meAvatar}S.clients=r.clients.filter(c=>c.id!=="__me__")}
+    if(r.routines)S.routines=r.routines;
+    persist();setSync("ok");render();
+    if(!quiet)toast("Synced");
+  }catch{setSync("err");if(!quiet)toast("Couldn’t sync – check the link in ⚙️")}
+}
+
+// ── Shell ───────────────────────────────────────────────
+let tt;
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2200)}
+function openSheet(h){$("sheet-in").innerHTML=h;$("sheet").classList.add("show")}
+function closeSheet(){$("sheet").classList.remove("show")}
+let cf=null;
+function choose(msg,ok,okL,noL,no){cf={ok,no};openSheet(`<h3>${esc(msg)}</h3><div class="row"><button class="btn" onclick="closeSheet();cf.no&&cf.no()">${noL||"Cancel"}</button><button class="btn main" onclick="closeSheet();cf.ok()">${okL}</button></div>`)}
+const ask=(msg,fn,l)=>choose(msg,fn,l||"Delete");
+const mine=()=>S.logs.filter(l=>(l.clientId||null)===S.client);
+const lastLog=n=>mine().filter(l=>l.exercise===n).sort((a,b)=>b.date.localeCompare(a.date)||(b.id-a.id))[0];
+function tab(t){S.tab=t;render();$("main").scrollTop=0}
+function render(){
+  const cur=S.client===null?{name:S.meName,avatar:S.meAvatar}:(S.clients.find(c=>c.id===S.client)||{name:S.meName,avatar:S.meAvatar});
+  $("who").innerHTML=av(cur.avatar,22)+esc(cur.name);
+  $("nav").innerHTML=[["workout","Workout"],["history","History"],["progress","Progress"]].map(([id,l])=>`<button class="${S.tab===id?"on":""}" onclick="tab('${id}')">${l}</button>`).join("");
+  ({workout:rWorkout,history:rHistory,progress:rProgress})[S.tab]();
+}
+
+// ── Exercise picker (search + create) ───────────────────
+function picker(mode){S.pk={mode,list:[]};openSheet(`<h3>Add exercise</h3><input id="pk-q" placeholder="Search or type a new name…" oninput="pkList()" autocomplete="off"><div id="pk-l" style="margin-top:8px"></div>`);pkList();setTimeout(()=>$("pk-q").focus(),60)}
+function pkList(){
+  const q=$("pk-q").value.trim(),ql=q.toLowerCase();
+  const l=S.library.filter(e=>!ql||e.name.toLowerCase().includes(ql)).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,30);
+  S.pk.list=l.map(e=>e.name);
+  const exact=S.library.some(e=>e.name.toLowerCase()===ql);
+  $("pk-l").innerHTML=l.map((e,i)=>`<div class="item" onclick="pkChoose(${i})"><b style="font-weight:500">${esc(e.name)}</b></div>`).join("")+(q&&!exact?`<div class="item" onclick="pkCreate()" style="color:var(--acc)"><b>+ Create “${esc(q)}”</b></div>`:"");
+}
+function pkChoose(i){const n=S.pk.list[i];S.pk.mode==="w"?(closeSheet(),pushEx(n),persist(),render()):(S.re.ex.push({name:n,sets:3}),reSheet())}
+function pkCreate(){
+  const n=$("pk-q").value.trim();if(!n)return;
+  if(!S.library.some(e=>e.name.toLowerCase()===n.toLowerCase())){S.library.push({name:n,muscles:[]});persist();push("saveLibrary",S.library)}
+  S.pk.list=[n];pkChoose(0);
+}
+
+// ── WORKOUT ─────────────────────────────────────────────
+function rWorkout(){
+  if(S.w)return rActive();
+  const rs=S.routines.filter(r=>(r.clientId||null)===S.client);
+  $("main").innerHTML=`<h2 style="margin-top:8px">Start a routine</h2>`+
+    (rs.length?rs.map(r=>{const l=mine().filter(x=>x.routineName===r.name).sort((a,b)=>b.date.localeCompare(a.date))[0];
+      return `<div class="item"><button class="go" onclick="startW('${r.id}')"><b>${esc(r.name)}</b><small>${r.exercises.length} exercises · ${l?"last done "+ago(l.date):"not done yet"}</small></button><button class="x" onclick="editRoutine('${r.id}')">✏️</button></div>`}).join(""):`<div class="empty">Create a routine to start a workout in one tap.</div>`)+
+    `<div class="stack" style="margin-top:18px"><button class="btn" onclick="editRoutine()">+ New routine</button><button class="btn ghost" onclick="startW()">Start empty workout</button></div>`;
+}
+function rActive(){
+  const w=S.w,tot=w.ex.reduce((t,e)=>t+e.sets.length,0),done=w.ex.reduce((t,e)=>t+e.sets.filter(s=>s.done).length,0);
+  let h=`<div class="row" style="margin:6px 0 4px"><div><div class="title">${esc(w.name)}</div><div class="mute">${done}/${tot} sets · tap ✓ after each set</div></div><input type="date" class="fix" style="width:142px" value="${w.date}" onchange="S.w.date=this.value;persist()"></div>`;
+  w.ex.forEach((e,ei)=>{
+    if(e.sets.length&&e.sets.every(s=>s.done)&&!e.open){h+=`<div class="item" onclick="S.w.ex[${ei}].open=true;render()"><b>${esc(e.name)}</b><span class="ok-t">✓ ${e.sets.length} sets</span></div>`;return}
+    const l=lastLog(e.name);
+    h+=`<div class="ex"><div class="item nb"><div><b>${esc(e.name)}</b><div class="last">${l?"Last: "+fmtSets(l.sets):"First time"}</div></div><button class="x" onclick="rmEx(${ei})">×</button></div>
+      <div class="set lab"><span>SET</span><span>REPS</span><span>KG</span><span></span></div>`;
+    e.sets.forEach((s,si)=>{h+=`<div class="set${s.done?" done":""}"><span class="n">${si+1}</span>
+      <input type="number" inputmode="numeric" placeholder="0" value="${s.r}" onfocus="this.select()" min="0" oninput="upd(${ei},${si},'r',cl(this))">
+      <input type="number" inputmode="decimal" placeholder="0" value="${s.w}" onfocus="this.select()" min="0" oninput="upd(${ei},${si},'w',cl(this))">
+      <button class="chk${s.done?" on":""}" onclick="tog(${ei},${si})">✓</button></div>`});
+    h+=`<div class="row" style="margin-top:2px"><button class="btn sm" onclick="addSet(${ei})">+ Set</button><button class="btn sm ghost" onclick="delSet(${ei})">− Remove last</button></div></div>`;
+  });
+  h+=`<div class="stack" style="margin-top:18px"><button class="btn" onclick="picker('w')">+ Add exercise</button><button class="btn ok" onclick="finish()">Finish workout</button><button class="btn ghost danger" onclick="ask('Discard this workout?',()=>{S.w=null;persist();render()},'Discard')">Discard</button></div>`;
+  $("main").innerHTML=h;
+}
+function startW(rid){
+  const r=S.routines.find(x=>x.id===rid);
+  S.w={sid:"ws"+Date.now(),name:r?r.name:"Workout",date:today(),client:S.client,rid:r?r.id:null,ex:[]};
+  if(r)r.exercises.forEach(e=>pushEx(e.name,e.sets.length));
+  persist();render();
+}
+function pushEx(name,n){
+  const l=lastLog(name),sets=[];n=n||(l?l.sets.length:3);
+  for(let i=0;i<n;i++){const q=l?(l.sets[i]||l.sets[l.sets.length-1]):{};sets.push({r:q.r||"",w:q.w||"",done:false})}
+  S.w.ex.push({name,sets});
+}
+function rmEx(i){S.w.ex.splice(i,1);persist();render()}
+function addSet(i){const s=S.w.ex[i].sets,p=s[s.length-1]||{};s.push({r:p.r||"",w:p.w||"",done:false});persist();render()}
+function delSet(i){const s=S.w.ex[i].sets;if(s.length>1){s.pop();persist();render()}}
+function upd(ei,si,k,v){S.w.ex[ei].sets[si][k]=v;persist()}
+function tog(ei,si){
+  const e=S.w.ex[ei],s=e.sets[si];
+  if(!s.done&&!(+s.r>0)){toast("Enter reps first");return}
+  s.done=!s.done;e.open=!e.sets.every(x=>x.done);persist();render();
+}
+function finish(){
+  const n=S.w.ex.reduce((t,e)=>t+e.sets.filter(s=>!s.done&&+s.r>0).length,0);
+  if(n)choose(`${n} set${n>1?"s aren’t":" isn’t"} ticked. Save ${n>1?"them":"it"} too?`,()=>doFinish(true),"Save too","Skip",()=>doFinish(false));
+  else doFinish(false);
+}
+async function doFinish(all){
+  const w=S.w,ents=[];
+  w.ex.forEach(e=>{
+    const sets=e.sets.filter(s=>(s.done||all)&&+s.r>0).map(s=>({r:+s.r,w:Math.max(0,+s.w||0)}));
+    if(sets.length)ents.push({date:w.date,exercise:e.name,sets,clientId:w.client!==undefined?w.client:S.client,workoutSessionId:w.sid,routineName:w.name});
+  });
+  if(!ents.length){toast("Tick ✓ at least one set first");return}
+  const r=S.routines.find(x=>x.id===w.rid),added=[],changed=[];
+  if(r)ents.forEach(en=>{const re=r.exercises.find(x=>x.name===en.exercise);if(!re)added.push(en);else if(re.sets.length!==en.sets.length)changed.push([re,en.sets.length])});
+  S.w=null;
+  const saved=ents.map((en,i)=>{const o={...en,id:Date.now()+i};S.logs.push(o);return o});
+  persist();S.tab="history";S.openHist.add(w.sid);render();toast("Workout saved 💪");
+  if(added.length||changed.length){
+    const msg=`Update “${r.name}”?\n`+added.map(a=>"+ "+a.exercise).join("\n")+(added.length&&changed.length?"\n":"")+changed.map(([re,n])=>re.name+": "+re.sets.length+" → "+n+" sets").join("\n");
+    choose(msg,()=>{
+      added.forEach(a=>r.exercises.push({name:a.exercise,sets:a.sets.map(()=>({r:0,w:0,note:""}))}));
+      changed.forEach(([re,n])=>{re.sets=Array.from({length:n},()=>({r:0,w:0,note:""}))});
+      persist();push("saveRoutines",S.routines);toast("Routine updated");
+    },"Update","Not now");
   }
-  btn.textContent = "Connect & Open"; btn.disabled = false;
-}
-function skipSetup() { document.getElementById("setup").classList.remove("show"); }
-function showSetup() {
-  document.getElementById("setup-url").value = state.scriptUrl;
-  document.getElementById("setup").classList.add("show");
+  saved.forEach(o=>push("addLog",o));
 }
 
-// ─── API ──────────────────────────────────────────────────────────────────────
-const READ_ACTIONS = new Set(["getLogs","getLibrary","getClients","getRoutines","getRoutineTags","getMuscleTargets","getAll"]);
+// ── HISTORY ─────────────────────────────────────────────
+function isPR(e){
+  const p=mine().filter(l=>l.exercise===e.exercise&&(l.date<e.date||(l.date===e.date&&l.id<e.id)));
+  const m=maxW(e.sets);return p.length&&m>0&&m>Math.max(...p.map(l=>maxW(l.sets)));
+}
+function rHistory(){
+  const logs=[...mine()].sort((a,b)=>b.date.localeCompare(a.date)||(b.id-a.id));
+  if(!logs.length){$("main").innerHTML='<div class="empty">No workouts logged yet.</div>';return}
+  const g=new Map();
+  logs.forEach(l=>{const k=l.workoutSessionId||"solo"+l.id;if(!g.has(k))g.set(k,{k,date:l.date,name:l.routineName||"",e:[]});g.get(k).e.push(l)});
+  $("main").innerHTML=[...g.values()].map(x=>{
+    const open=S.openHist.has(x.k),v=x.e.reduce((t,e)=>t+vol(e.sets),0);
+    return `<div style="border-bottom:1px solid var(--line)"><div class="item nb" style="padding:14px 0;cursor:pointer" onclick="togHist('${x.k}')">
+      <div><b>${esc(x.name||(x.e.length===1?x.e[0].exercise:"Workout"))}</b><div class="mute">${x.date} · ${x.e.length} exercise${x.e.length>1?"s":""} · ${v.toLocaleString()} kg</div></div><span class="mute">${open?"▾":"▸"}</span></div>
+      <div class="body${open?" open":""}">${x.e.map(e=>`<div class="item nb" style="padding-bottom:8px"><div><b style="font-weight:500">${esc(e.exercise)}</b>${isPR(e)?'<span class="pr">🏆 PR</span>':""}<div class="mute">${fmtSets(e.sets)}</div></div><button class="x" onclick="editEntry('${e.id}')">✏️</button></div>`).join("")}
+      <button class="btn sm ghost danger" onclick="delSession('${x.k}')">Delete workout</button></div></div>`;
+  }).join("");
+}
+function togHist(k){S.openHist.has(k)?S.openHist.delete(k):S.openHist.add(k);rHistory()}
+function delSession(k){
+  const ids=mine().filter(l=>(l.workoutSessionId||"solo"+l.id)===k).map(l=>l.id);
+  ask("Delete this workout?",async()=>{S.logs=S.logs.filter(l=>!ids.includes(l.id));persist();render();toast("Deleted");for(const id of ids)await push("deleteLog",null,id)});
+}
+function editEntry(id){
+  const e=S.logs.find(l=>String(l.id)===String(id));if(!e)return;
+  S.ee={id:e.id,name:e.exercise,date:e.date,sets:e.sets.map(x=>({r:String(x.r),w:String(x.w)}))};eeSheet();
+}
+function eeSheet(){
+  const x=S.ee;
+  openSheet(`<h3>${esc(x.name)}</h3><input type="date" value="${x.date}" oninput="S.ee.date=this.value" style="margin-bottom:12px">
+  <div class="set lab"><span>SET</span><span>REPS</span><span>KG</span><span></span></div>
+  ${x.sets.map((s,i)=>`<div class="set"><span class="n">${i+1}</span><input type="number" inputmode="numeric" value="${s.r}" onfocus="this.select()" min="0" oninput="S.ee.sets[${i}].r=cl(this)"><input type="number" inputmode="decimal" value="${s.w}" onfocus="this.select()" min="0" oninput="S.ee.sets[${i}].w=cl(this)"><button class="x" onclick="S.ee.sets.splice(${i},1);eeSheet()">×</button></div>`).join("")}
+  <div class="stack"><button class="btn sm" onclick="S.ee.sets.push({r:'',w:''});eeSheet()">+ Set</button>
+  <button class="btn main" onclick="saveEntry()">Save changes</button><button class="btn ghost danger" onclick="delEntry()">Remove this exercise</button></div>`);
+}
+function saveEntry(){
+  const x=S.ee,sets=x.sets.filter(s=>+s.r>0).map(s=>({r:+s.r,w:Math.max(0,+s.w||0)}));
+  if(!sets.length)return toast("Add at least one set");
+  const i=S.logs.findIndex(l=>l.id===x.id);if(i<0)return;
+  S.logs[i]={...S.logs[i],date:x.date,sets};persist();closeSheet();render();push("updateLog",S.logs[i]);toast("Updated");
+}
+function delEntry(){const id=S.ee.id;ask("Remove this exercise from the workout?",()=>{S.logs=S.logs.filter(l=>l.id!==id);persist();render();push("deleteLog",null,id)})}
 
-async function fetchApi(url, action, data, id) {
-  if (READ_ACTIONS.has(action)) {
-    // GET for reads — no large payload
-    const params = new URLSearchParams({ action });
-    if (id != null) params.append("id", String(id));
-    const res = await fetch(`${url}?${params}`);
-    return res.json();
-  } else {
-    // POST for writes — avoids URL length limits
-    const body = new URLSearchParams({ action });
-    if (data != null) body.append("data", JSON.stringify(data));
-    if (id   != null) body.append("id", String(id));
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: body.toString(),
-    });
-    return res.json();
-  }
+// ── PROGRESS ────────────────────────────────────────────
+let chart=null;
+function rProgress(){
+  const L=mine(),names=[...new Set(L.map(l=>l.exercise))].sort();
+  if(!names.length){$("main").innerHTML='<div class="empty">Log a workout to see your progress here.</div>';return}
+  if(!names.includes(S.prog))S.prog=[...L].sort((a,b)=>b.date.localeCompare(a.date)||(b.id-a.id))[0].exercise;
+  const d=L.filter(l=>l.exercise===S.prog).sort((a,b)=>a.date.localeCompare(b.date));
+  const bw=d.every(x=>maxW(x.sets)===0),f=bw?maxR:maxW,u=bw?" reps":" kg",vals=d.map(x=>f(x.sets));
+  $("main").innerHTML=`<select onchange="S.prog=this.value;rProgress()" style="margin-top:6px">${names.map(n=>`<option${n===S.prog?" selected":""}>${esc(n)}</option>`).join("")}</select>
+    <div class="stats"><div><b>${d.length}</b><span>Sessions</span></div><div><b>${Math.max(...vals)}${u}</b><span>Best</span></div><div><b>${vals[vals.length-1]}${u}</b><span>Last</span></div></div>
+    <div class="mute" style="margin-bottom:6px">${bw?"Top reps":"Top weight (kg)"} per session</div><canvas id="ch"></canvas>`;
+  if(chart)chart.destroy();
+  chart=new Chart($("ch"),{type:"line",data:{labels:d.map(x=>x.date.slice(5)),datasets:[{data:vals,borderColor:"#7c83ff",backgroundColor:"rgba(124,131,255,.15)",fill:true,tension:.3,pointRadius:4,pointBackgroundColor:"#7c83ff"}]},
+    options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#8a93a6"},grid:{display:false}},y:{ticks:{color:"#8a93a6"},grid:{color:"#1e2330"}}}}});
 }
 
-// Fire-and-forget sync helper — shows badge on failure
-function syncPush(action, data) {
-  if (!state.scriptUrl) return;
-  fetchApi(state.scriptUrl, action, data)
-    .then(r => { if (r && r.error) setBadge("err"); else setBadge("ok"); })
-    .catch(() => setBadge("err"));
+// ── ROUTINES ────────────────────────────────────────────
+function editRoutine(id){
+  const r=S.routines.find(x=>x.id===id);
+  S.re=r?{id:r.id,name:r.name,ex:r.exercises.map(e=>({name:e.name,sets:e.sets.length}))}:{id:null,name:"",ex:[]};
+  reSheet();
 }
+function reSheet(){
+  const x=S.re;
+  openSheet(`<h3>${x.id?"Edit routine":"New routine"}</h3>
+    <input placeholder="Routine name (e.g. Push day)" value="${esc(x.name)}" oninput="S.re.name=this.value">
+    <h2>Exercises</h2>
+    ${x.ex.map((e,i)=>`<div class="item nb" style="border-bottom:1px solid var(--line);padding:10px 0"><b style="font-weight:500;flex:1">${esc(e.name)}</b><div class="row fix" style="width:112px"><input type="number" inputmode="numeric" value="${e.sets}" onfocus="this.select()" min="1" oninput="S.re.ex[${i}].sets=Math.abs(+this.value)" style="text-align:center;padding:8px"><span class="mute fix">sets</span></div><button class="x" style="padding:4px;opacity:${i?1:.25}" onclick="mvEx(${i},-1)">▲</button><button class="x" style="padding:4px;opacity:${i<x.ex.length-1?1:.25}" onclick="mvEx(${i},1)">▼</button><button class="x" onclick="S.re.ex.splice(${i},1);reSheet()">×</button></div>`).join("")||'<div class="mute" style="padding:6px 0">None yet</div>'}
+    <div class="stack" style="margin-top:14px"><button class="btn" onclick="picker('r')">+ Add exercise</button><button class="btn main" onclick="saveRoutine()">Save routine</button>${x.id?'<button class="btn ghost danger" onclick="delRoutine()">Delete routine</button>':""}</div>`);
+}
+function mvEx(i,d){const a=S.re.ex,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];reSheet()}
+function saveRoutine(){
+  const x=S.re;
+  if(!x.name.trim())return toast("Give it a name");
+  if(!x.ex.length)return toast("Add at least one exercise");
+  const exercises=x.ex.map(e=>({name:e.name,sets:Array.from({length:Math.max(1,e.sets||1)},()=>({r:0,w:0,note:""}))}));
+  if(x.id)S.routines=S.routines.map(r=>r.id===x.id?{...r,name:x.name.trim(),exercises}:r);
+  else S.routines.push({id:"r"+Date.now(),clientId:S.client,name:x.name.trim(),tags:[],exercises});
+  persist();closeSheet();render();push("saveRoutines",S.routines);toast("Routine saved");
+}
+function delRoutine(){const id=S.re.id;ask("Delete this routine?",()=>{S.routines=S.routines.filter(r=>r.id!==id);persist();render();push("saveRoutines",S.routines)})}
 
-async function syncNow() {
-  if (!state.scriptUrl) return;
-  setBadge("syncing");
-  try {
-    const res = await fetchApi(state.scriptUrl, "getAll");
-    if (res.error) throw new Error(res.error);
-    if (res.logs)          state.logs    = res.logs;
-    if (res.library) {
-      if (Array.isArray(res.library)) {
-        // Flat array (new format)
-        state.library = res.library.map(e => typeof e === "string" ? {name:e,muscles:[]} : {
-          name: e.name,
-          muscles: e.muscles || [e.primary, e.secondary].filter(Boolean)
-        });
-      } else if (typeof res.library === "object") {
-        // Old day-keyed dict — flatten and deduplicate
-        const seen = new Set();
-        state.library = [];
-        Object.values(res.library).forEach(arr => {
-          (arr || []).forEach(e => {
-            const obj = typeof e === "string" ? {name:e,muscles:[]} : {
-              name: e.name,
-              muscles: e.muscles || [e.primary, e.secondary].filter(Boolean)
-            };
-            if (obj.name && !seen.has(obj.name)) { seen.add(obj.name); state.library.push(obj); }
-          });
-        });
-      }
-    }
-    if (res.clients) {
-      const me = res.clients.find(c => c.id === "__me__");
-      if (me) {
-        state.meAvatar = me.avatar || "";
-        state.meName   = me.meName  || "Me (Trainer)";
-        state.meNotes  = me.meNotes || "";
-      }
-      state.clients = res.clients.filter(c => c.id !== "__me__");
-    }
-    if (res.routines)      state.routines      = res.routines;
-    if (res.routineTags && res.routineTags.length) state.routineTags = res.routineTags;
-    if (res.muscleTargets) state.muscleTargets = res.muscleTargets;
-    rebuildExMeta();
-    persist();
-    renderAll();
-    setBadge("ok");
-  } catch { setBadge("err"); }
+// ── SETTINGS ────────────────────────────────────────────
+function settings(){
+  openSheet(`<h3>Settings</h3>
+    <h2 style="margin-top:0">Sync with Google Sheets</h2>
+    <input type="url" id="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(S.url)}" style="margin-bottom:8px">
+    <button class="btn main" onclick="saveUrl()">Save &amp; sync</button>
+    <p class="mute" style="margin:8px 0 0">Leave empty to use the app offline on this device.</p>
+    <h2>Exercises</h2><button class="btn" onclick="mgSheet()">Manage exercises</button>`);
 }
+function saveUrl(){
+  S.url=$("url").value.trim();
+  if(S.url){localStorage.setItem("gym_script_url",S.url);closeSheet();pull()}
+  else{localStorage.removeItem("gym_script_url");setSync("");closeSheet();toast("Offline mode")}
+}
+function mgSheet(){
+  const l=S.library.map((e,i)=>[e.name,i]).sort((a,b)=>a[0].localeCompare(b[0]));
+  openSheet(`<h3>Exercises</h3>${l.map(([n,i])=>`<div class="item nb" style="border-bottom:1px solid var(--line);padding:10px 0"><b style="font-weight:500">${esc(n)}</b><div><button class="x" onclick="renSheet(${i})">✏️</button><button class="x" onclick="delEx(${i})">🗑</button></div></div>`).join("")}<button class="btn ghost" style="margin-top:10px" onclick="settings()">‹ Back</button>`);
+}
+function renSheet(i){S.rn={i,name:S.library[i].name};openSheet(`<h3>Rename exercise</h3><input value="${esc(S.rn.name)}" oninput="S.rn.name=this.value" style="margin-bottom:12px"><button class="btn main" onclick="renameEx()">Save</button>`)}
+async function renameEx(){
+  const {i,name}=S.rn,n=name.trim(),old=S.library[i].name;
+  if(!n||n===old)return closeSheet();
+  if(S.library.some(e=>e.name.toLowerCase()===n.toLowerCase()))return toast("Name already exists");
+  S.library[i]={...S.library[i],name:n};
+  S.routines.forEach(r=>r.exercises.forEach(e=>{if(e.name===old)e.name=n}));
+  const ch=S.logs.filter(l=>l.exercise===old);ch.forEach(l=>l.exercise=n);
+  persist();render();mgSheet();toast("Renamed");
+  push("saveLibrary",S.library);push("saveRoutines",S.routines);
+  for(const l of ch)await push("updateLog",l);
+}
+function delEx(i){ask(`Remove “${S.library[i].name}” from the list?\nYour past logs are kept.`,()=>{S.library.splice(i,1);persist();push("saveLibrary",S.library);mgSheet()})}
 
-function setBadge(s) {
-  const el = document.getElementById("sync-badge");
-  el.style.display = "inline";
-  if (s === "ok")      { el.className = "sync-badge ok";  el.textContent = "✓ synced"; }
-  if (s === "syncing") { el.className = "sync-badge ing"; el.textContent = "⟳ syncing…"; }
-  if (s === "err")     { el.className = "sync-badge err"; el.textContent = "⚠ offline"; }
+// ── Clients ─────────────────────────────────────────────
+function clientSheet(){
+  const row=(id,name,avatar,sub,cur)=>{const q=id===null?"null":"'"+id+"'";return `<div class="item${cur?" on":""}" onclick="pickClient(${q})"><div style="display:flex;align-items:center">${av(avatar,40)}<div><b>${esc(name)}</b><div class="mute">${sub}</div></div></div><div><button class="x" onclick="event.stopPropagation();editClient(${q})">✏️</button>${id===null?"":`<button class="x" onclick="event.stopPropagation();delClient('${id}')">🗑</button>`}</div></div>`};
+  openSheet(`<h3>Who’s training?</h3>${row(null,S.meName,S.meAvatar,"Me",S.client===null)}${S.clients.map(c=>row(c.id,c.name,c.avatar,"Client",S.client===c.id)).join("")}<div class="row" style="margin-top:14px"><input id="nc" placeholder="New client name"><button class="btn sm fix main" onclick="addClient()">Add</button></div>`);
 }
-
-// ─── Tabs ─────────────────────────────────────────────────────────────────────
-function switchTab(id) {
-  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
-  document.getElementById("tab-" + id).classList.add("active");
-  document.getElementById("page-" + id).classList.add("active");
-  if (id === "progress") { if (progMode==="exercise") renderProgress(); else if (progMode==="routine") { renderRoutineProgressDropdown(); renderRoutineProgress(); } else renderMuscleVolume(); }
-  if (id === "history")  renderHistory();
-  if (id === "library")  renderLibrary();
-  if (id === "routines") renderRoutines();
-  if (id === "log" && state.loadedRoutine) renderSessionView();
+function pickClient(id){
+  if(S.w&&id!==S.w.client){toast("Finish or discard your workout first");return}
+  S.client=id;persist();closeSheet();render();
 }
-
-// ─── CLIENT MANAGEMENT ────────────────────────────────────────────────────────
-function updateClientPill() {
-  const pill = document.getElementById("client-pill");
-  if (state.activeClientId === null) {
-    const meImg = state.meAvatar
-      ? `<img src="${esc(state.meAvatar)}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px" onerror="this.style.display='none'">`
-      : "";
-    pill.innerHTML = meImg + esc(state.meName || "Me");
-  } else {
-    const c = state.clients.find(c => c.id === state.activeClientId);
-    if (!c) { pill.innerHTML = "Me 👤"; return; }
-    const img = c.avatar
-      ? `<img src="${esc(c.avatar)}" style="width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:5px" onerror="this.style.display='none'">`
-      : "";
-    pill.innerHTML = img + esc(c.name);
-  }
+function editClient(id){
+  const c=id===null?{name:S.meName,avatar:S.meAvatar}:S.clients.find(x=>x.id===id);
+  S.ce={id,name:c.name,avatar:c.avatar||""};ceSheet();
 }
-
-function openClientModal() {
-  renderClientList();
-  document.getElementById("client-modal").classList.add("show");
+function ceSheet(){
+  openSheet(`<h3>Edit profile</h3><div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">${av(S.ce.avatar,64)}<label class="btn sm" style="margin:0">Choose photo<input type="file" accept="image/*" onchange="pickAvatar(event)" style="display:none"></label>${S.ce.avatar?'<button class="btn sm ghost" onclick="S.ce.avatar=\'\';ceSheet()">Remove</button>':""}</div><input value="${esc(S.ce.name)}" oninput="S.ce.name=this.value" style="margin-bottom:14px"><button class="btn main" onclick="saveClient()">Save</button>`);
 }
-function closeClientModal() {
-  document.getElementById("client-modal").classList.remove("show");
+function pickAvatar(e){
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=ev=>{const im=new Image();im.onload=()=>{const k=Math.min(200/im.width,200/im.height,1),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);S.ce.avatar=c.toDataURL("image/jpeg",.8);ceSheet()};im.src=ev.target.result};
+  rd.readAsDataURL(f);
 }
-
-function renderClientList() {
-  const el = document.getElementById("client-list");
-  const meAvatarHtml = state.meAvatar
-    ? `<img src="${esc(state.meAvatar)}" style="width:48px;height:48px;border-radius:50%;object-fit:cover;flex-shrink:0" onerror="this.style.display='none'">`
-    : `<div style="width:48px;height:48px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0">👤</div>`;
-  let html = `<div class="client-list-item${state.activeClientId === null ? " active" : ""}" onclick="selectClient(null)">
-    ${meAvatarHtml}
-    <div style="flex:1"><div class="client-name">${state.meName||"Me (Trainer)"}</div><div class="client-meta">Your own logs${state.meNotes ? " · " + esc(state.meNotes.slice(0,40)) : ""}</div></div>
-    <div class="client-actions" onclick="event.stopPropagation()">
-      <button onclick="openEditMeModal()">✏️</button>
-    </div>
-  </div>`;
-  state.clients.forEach(c => {
-    const count = state.logs.filter(l => l.clientId === c.id).length;
-    const avatarHtml = c.avatar
-      ? `<img src="${esc(c.avatar)}" style="width:48px;height:48px;border-radius:50%;object-fit:cover;flex-shrink:0" onerror="this.style.display='none'">`
-      : `<div style="width:48px;height:48px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0">🏋️</div>`;
-    html += `<div class="client-list-item${state.activeClientId === c.id ? " active" : ""}" onclick="selectClient('${c.id}')">
-      ${avatarHtml}
-      <div style="flex:1">
-        <div class="client-name">${esc(c.name)}</div>
-        <div class="client-meta">${count} log${count !== 1 ? "s" : ""}${c.notes ? " · " + esc(c.notes.slice(0,40)) : ""}</div>
-      </div>
-      <div class="client-actions" onclick="event.stopPropagation()">
-        <button onclick="openEditClientModal('${c.id}')">✏️</button>
-        <button class="del" onclick="deleteClient('${c.id}')">🗑</button>
-      </div>
-    </div>`;
-  });
-  el.innerHTML = html;
+function saveClient(){
+  const n=S.ce.name.trim();if(!n)return toast("Name required");
+  if(S.ce.id===null){S.meName=n;S.meAvatar=S.ce.avatar;S.meRow={...(S.meRow||{}),id:"__me__",meName:n,avatar:S.ce.avatar}}
+  else S.clients=S.clients.map(c=>c.id===S.ce.id?{...c,name:n,avatar:S.ce.avatar}:c);
+  persist();pushClients();render();clientSheet();toast("Saved");
 }
-
-function selectClient(id) {
-  state.activeClientId = id;
-  persist();
-  updateClientPill();
-  renderClientList();
-  renderHistory();
-  renderProgress();
-  renderRoutines();
-  toast(id === null ? "Viewing: Me" : "Viewing: " + state.clients.find(c=>c.id===id)?.name);
+function addClient(){
+  const n=$("nc").value.trim();if(!n)return;
+  if(S.w)return toast("Finish or discard your workout first");
+  const c={id:"c"+Date.now(),name:n,notes:""};S.clients.push(c);S.client=c.id;
+  persist();pushClients();closeSheet();render();toast("Client added");
 }
-
-function addClient() {
-  const name = document.getElementById("new-client-name").value.trim();
-  if (!name) return;
-  const notes = document.getElementById("new-client-notes").value.trim();
-  const id = "c" + Date.now();
-  state.clients.push({ id, name, notes });
-  document.getElementById("new-client-name").value = "";
-  document.getElementById("new-client-notes").value = "";
-  persist();
-  renderClientList();
-  syncPush("saveClients", state.clients);
-  toast("✅ Client added: " + name);
-}
-
-async function deleteClient(id) {
-  const c = state.clients.find(c => c.id === id);
-  customConfirm(`Delete "${c?.name}"? Their logs go too.`, () => {
-    state.clients = state.clients.filter(c => c.id !== id);
-    state.logs    = state.logs.filter(l => l.clientId !== id);
-    if (state.activeClientId === id) state.activeClientId = null;
-    persist();
-    updateClientPill();
-    renderClientList();
-    renderHistory();
-    syncPush("saveClients", state.clients);
-    toast("🗑 Client deleted");
+function delClient(id){
+  const c=S.clients.find(x=>x.id===id);
+  ask(`Delete ${c.name} and all their logs?`,()=>{
+    S.clients=S.clients.filter(x=>x.id!==id);S.logs=S.logs.filter(l=>l.clientId!==id);S.routines=S.routines.filter(r=>r.clientId!==id);
+    if(S.client===id)S.client=null;persist();pushClients();render();toast("Deleted");
   });
 }
 
-// ─── ROUTINES ─────────────────────────────────────────────────────────────────
-// Compute muscle set counts from a saved routine object
-function routineMuscleCounts(routine) {
-  const counts = {};
-  (routine.exercises || []).forEach(ex => {
-    const meta = state.exMeta[ex.name] || {};
-    const muscles = meta.muscles || [meta.primary, meta.secondary].filter(Boolean);
-    const setCount = ex.sets ? ex.sets.length : 0;
-    muscles.forEach((m, i) => {
-      if (!m) return;
-      if (!counts[m]) counts[m] = { primary: 0, secondary: 0 };
-      if (i === 0) counts[m].primary += setCount;
-      else         counts[m].secondary += setCount;
-    });
-  });
-  return counts;
-}
-
-// Render a compact muscle pill row from counts object
-function musclePillsHtml(counts) {
-  if (!Object.keys(counts).length) return "";
-  const sorted = Object.entries(counts)
-    .sort((a,b) => (b[1].primary+b[1].secondary) - (a[1].primary+a[1].secondary));
-  let html = '<div style="display:flex;flex-wrap:wrap;gap:4px;padding:8px 13px 10px">';
-  sorted.forEach(([muscle, c]) => {
-    const total = c.primary + c.secondary;
-    // Only show breakdown if both primary and secondary exist
-    const label = (c.primary > 0 && c.secondary > 0)
-      ? muscle + " " + c.primary + "p+" + c.secondary + "s"
-      : muscle + " " + total;
-    const bg  = total >= 9 ? "#166534" : total >= 6 ? "#1e3a5f" : "var(--card2)";
-    const col = total >= 9 ? "var(--green)" : total >= 6 ? "#93c5fd" : "var(--muted)";
-    html += '<span style="background:' + bg + ';color:' + col + ';border-radius:20px;padding:3px 9px;font-size:11px;font-weight:700">' + esc(label) + '</span>';
-  });
-  html += "</div>";
-  return html;
-}
-
-function renderRoutines() {
-  const el = document.getElementById("routines-content");
-  const mine = state.routines.filter(r => r.clientId === state.activeClientId);
-  if (!mine.length) {
-    el.innerHTML = '<div class="empty">No routines yet.<br><br>Create a routine to plan sets, reps & weight for each session.</div>';
-    return;
-  }
-  let html = "";
-  mine.forEach(r => {
-    const muscleCounts = routineMuscleCounts(r);
-    const pillsHtml = musclePillsHtml(muscleCounts);
-    html += `<div class="routine-card" draggable="true" data-id="${r.id}"
-      ondragstart="routineDragStart(event)"
-      ondragover="routineDragOver(event)"
-      ondragleave="routineDragLeave(event)"
-      ondrop="routineDrop(event)"
-      ondragend="routineDragEnd(event)">
-      <div class="routine-header">
-        <span class="drag-handle" title="Drag to reorder">⠿</span>
-        <div style="flex:1">
-          <div class="routine-name">${esc(r.name)}</div>
-          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;align-items:center">
-            ${tagPills(r.tags || (r.day ? [r.day] : []))}
-            <span style="color:var(--muted);font-size:11px;margin-left:4px">${r.exercises.length} exercise${r.exercises.length!==1?"s":""}</span>
-          </div>
-        </div>
-        <div class="routine-actions">
-          <button class="load-btn" onclick="loadRoutineToLog('${r.id}')">▶ Load</button>
-          <button onclick="openRoutineModal('${r.id}')">✏️</button>
-          <button class="del" onclick="deleteRoutine('${r.id}')">🗑</button>
-        </div>
-      </div>
-      <div class="routine-exercises">
-        ${r.exercises.map(ex => {
-          const setSummary = ex.sets.map((s,i) => `Set ${i+1}: ${s.r} reps @ ${s.w>0?s.w+"kg":"BW"}`).join("  ·  ");
-          return `<div class="routine-ex-row"><div class="routine-ex-name">${esc(ex.name)}</div><div class="routine-ex-sets">${setSummary}</div></div>`;
-        }).join("")}
-        ${pillsHtml ? `<div style="border-top:1px solid var(--border)">${pillsHtml}</div>` : ""}
-      </div>
-    </div>`;
-  });
-  el.innerHTML = html;
-  initRoutineTouchDrag();
-}
-
-function openRoutineModal(editId) {
-  state.editRoutineId = editId || null;
-  state.rbuilderExercises = [];
-  rbuilderTags = [];
-
-  const modal = document.getElementById("routine-modal");
-  const title = document.getElementById("routine-modal-title");
-  document.getElementById("rname").value = "";
-
-  if (editId) {
-    const r = state.routines.find(r => r.id === editId);
-    if (r) {
-      title.textContent = "✏️ Edit Routine";
-      document.getElementById("rname").value = r.name;
-      rbuilderTags = r.tags ? [...r.tags] : (r.day ? [r.day] : []);
-      state.rbuilderExercises = r.exercises.map(ex => ({
-        name: typeof ex === "string" ? ex : ex.name,
-        sets: (ex.sets || []).map(s => ({ r: String(s.r), w: String(s.w) }))
-      }));
-    }
-  } else {
-    title.textContent = "📋 New Routine";
-  }
-
-  renderTagToggles();
-  populateRbuilderExDropdown();
-  renderRbuilderExercises();
-  modal.classList.add("show");
-}
-
-function closeRoutineModal() {
-  document.getElementById("routine-modal").classList.remove("show");
-}
-
-function populateRbuilderExDropdown() {
-  const sel = document.getElementById("radd-ex");
-  if (!sel) return;
-  sel.innerHTML = '<option value="">— Select exercise —</option>';
-  const sorted = [...state.library].sort((a,b) => a.name.localeCompare(b.name));
-  sorted.forEach(ex => {
-    const o = document.createElement("option");
-    o.value = ex.name; o.textContent = ex.name;
-    sel.appendChild(o);
-  });
-}
-
-document.addEventListener("change", e => {
-  if (e.target.id === "rday") populateRbuilderExDropdown();
-});
-
-function rbuilderAddEx() {
-  const name = document.getElementById("radd-ex").value;
-  if (!name) return;
-  state.rbuilderExercises.push({ name, sets: [{ r: "", w: "" }] });
-  renderRbuilderExercises();
-}
-
-function rbuilderRemoveEx(i) {
-  state.rbuilderExercises.splice(i, 1);
-  renderRbuilderExercises();
-}
-
-function rbuilderAddSet(exIdx) {
-  state.rbuilderExercises[exIdx].sets.push({ r: "", w: "" });
-  renderRbuilderExercises();
-}
-
-function rbuilderRemoveSet(exIdx, setIdx) {
-  if (state.rbuilderExercises[exIdx].sets.length === 1) return;
-  state.rbuilderExercises[exIdx].sets.splice(setIdx, 1);
-  renderRbuilderExercises();
-}
-
-function renderRbuilderExercises() {
-  const el = document.getElementById("rbuilder-exercises");
-  let html = "";
-  state.rbuilderExercises.forEach((ex, ei) => {
-    html += `<div class="rbuilder-ex-block" draggable="true" data-ei="${ei}"
-      ondragstart="exDragStart(event)"
-      ondragover="exDragOver(event)"
-      ondragleave="exDragLeave(event)"
-      ondrop="exDrop(event)"
-      ondragend="exDragEnd(event)">
-      <div class="rbuilder-ex-title">
-        <span class="drag-handle">⠿</span>
-        <div class="rbuilder-ex-name">${esc(ex.name)}</div>
-        <button class="rbuilder-ex-del" onclick="rbuilderRemoveEx(${ei})">×</button>
-      </div>
-      <div class="rbuilder-set-head"><span>Reps</span><span>kg</span><span>Notes</span><span></span></div>`;
-    ex.sets.forEach((s, si) => {
-      html += `<div class="rbuilder-set">
-        <input type="number" inputmode="numeric" placeholder="8" value="${s.r}"
-          oninput="state.rbuilderExercises[${ei}].sets[${si}].r=this.value;renderRbuilderMuscleSummary()">
-        <input type="number" inputmode="decimal" placeholder="0" value="${s.w}"
-          oninput="state.rbuilderExercises[${ei}].sets[${si}].w=this.value;renderRbuilderMuscleSummary()">
-        <input type="text" placeholder="(opt)" value="${s.note||""}"
-          oninput="state.rbuilderExercises[${ei}].sets[${si}].note=this.value" style="font-size:12px;padding:10px 8px;">
-        <button class="btn-del-set" onclick="rbuilderRemoveSet(${ei},${si})" style="height:40px">×</button>
-      </div>`;
-    });
-    html += `<button class="btn btn-add-set" style="margin-top:4px;margin-bottom:0" onclick="rbuilderAddSet(${ei})">+ Set</button>
-    </div>`;
-  });
-  el.innerHTML = html;
-  renderRbuilderMuscleSummary();
-  initExTouchDrag();
-}
-
-function renderRbuilderMuscleSummary() {
-  const el = document.getElementById("rbuilder-muscle-summary");
-  if (!el) return;
-  if (!state.rbuilderExercises.length) { el.innerHTML = ""; return; }
-  const counts = {};
-  state.rbuilderExercises.forEach(ex => {
-    const meta = state.exMeta[ex.name] || {};
-    const muscles = meta.muscles || [meta.primary, meta.secondary].filter(Boolean);
-    // Count actual planned sets, not just exercises
-    const setCount = ex.sets ? ex.sets.filter(s => s.r || s.w).length || ex.sets.length : 1;
-    muscles.forEach((m, i) => {
-      if (!m) return;
-      if (!counts[m]) counts[m] = { primary: 0, secondary: 0 };
-      if (i === 0) counts[m].primary += setCount;
-      else         counts[m].secondary += setCount;
-    });
-  });
-  if (!Object.keys(counts).length) { el.innerHTML = ""; return; }
-  const sorted = Object.entries(counts).sort((a,b) => (b[1].primary+b[1].secondary) - (a[1].primary+a[1].secondary));
-  let html = '<div style="background:var(--card2);border-radius:10px;padding:10px 12px"><div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Muscles in this routine</div><div style="display:flex;flex-wrap:wrap;gap:5px">';
-  sorted.forEach(([muscle, c]) => {
-    const total = c.primary + c.secondary;
-    const label = (c.primary > 0 && c.secondary > 0) ? (muscle + " " + c.primary + "p+" + c.secondary + "s") : (muscle + " x" + total);
-    const bg  = total >= 3 ? "#166534" : total === 2 ? "#1e3a5f" : "var(--card)";
-    const col = total >= 3 ? "var(--green)" : total === 2 ? "#93c5fd" : "var(--muted)";
-    html += '<span style="background:' + bg + ';color:' + col + ';border-radius:20px;padding:4px 10px;font-size:11px;font-weight:700">' + esc(label) + '</span>';
-  });
-  html += "</div></div>";
-  el.innerHTML = html;
-}
-
-function saveRoutine() {
-  const name = document.getElementById("rname").value.trim();
-  if (!name) { toast("⚠ Give the routine a name"); return; }
-  if (!state.rbuilderExercises.length) { toast("⚠ Add at least one exercise"); return; }
-
-  const exercises = state.rbuilderExercises.map(ex => ({
-    name: ex.name,
-    sets: ex.sets.map(s => ({ r: Number(s.r)||0, w: Number(s.w)||0, note: s.note||"" }))
-  }));
-  const tags = [...rbuilderTags];
-
-  if (state.editRoutineId) {
-    state.routines = state.routines.map(r => r.id === state.editRoutineId
-      ? { ...r, name, tags, exercises } : r);
-    toast("✅ Routine updated");
-  } else {
-    state.routines.push({
-      id: "r" + Date.now(),
-      clientId: state.activeClientId,
-      name, tags, exercises
-    });
-    toast("✅ Routine saved");
-  }
-
-  persist();
-  closeRoutineModal();
-  renderRoutines();
-  renderRoutineProgressDropdown();
-  syncPush("saveRoutines", state.routines);
-}
-
-async function deleteRoutine(id) {
-  const r = state.routines.find(r => r.id === id);
-  customConfirm(`Delete routine "${r?.name}"?`, () => {
-    state.routines = state.routines.filter(r => r.id !== id);
-    persist();
-    renderRoutines();
-    syncPush("saveRoutines", state.routines);
-    toast("🗑 Routine deleted");
-  });
-}
-
-function getWeekLabel(dateStr) {
-  const d = dateStr ? new Date(dateStr) : new Date();
-  const jan1 = new Date(d.getFullYear(), 0, 1);
-  const week = Math.ceil(((d - jan1) / 86400000 + jan1.getDay() + 1) / 7);
-  return "Week " + week + " · " + d.getFullYear();
-}
-
-function loadRoutineToLog(id) {
-  const r = state.routines.find(r => r.id === id);
-  if (!r) return;
-  state.loadedRoutine = r;
-  state.loadedRoutineSnapshot = JSON.stringify(r.exercises);
-  state.sessionDone = {};
-  state.sessionInputs = {};
-
-  // Pre-fill inputs: for each exercise, if planned w/r is 0 or empty,
-  // use the most recent logged sets for that exercise
-  const today = todayStr();
-  r.exercises.forEach((ex, ei) => {
-    const lastLog = clientLogs()
-      .filter(l => l.exercise === ex.name && l.date <= today)
-      .sort((a, b) => b.date.localeCompare(a.date))[0];
-    if (!lastLog) return;
-    ex.sets.forEach((s, si) => {
-      const noPlannedR = !s.r || s.r === 0;
-      const noPlannedW = !s.w || s.w === 0;
-      if (noPlannedR || noPlannedW) {
-        const lastSet = lastLog.sets[si] || lastLog.sets[lastLog.sets.length - 1];
-        if (lastSet) {
-          state.sessionInputs[ei + "-" + si] = {
-            r: noPlannedR ? String(lastSet.r) : String(s.r),
-            w: noPlannedW ? String(lastSet.w) : String(s.w)
-          };
-        }
-      }
-    });
-  });
-
-  state.currentWorkoutSessionId = "ws" + Date.now();
-  state.currentWorkoutWeekLabel = getWeekLabel(null);
-  switchTab("log");
-  renderSessionView();
-  toast("▶ " + r.name + " loaded");
-}
-
-function endWorkout() {
-  const r = state.loadedRoutine;
-  if (!r) { clearLoadedRoutine(); return; }
-
-  // Build updated exercises from current inputs (use sessionInputs values)
-  const updatedExercises = r.exercises.map((ex, ei) => ({
-    ...ex,
-    sets: ex.sets.map((s, si) => {
-      const saved = (state.sessionInputs || {})[ei + "-" + si] || {};
-      return {
-        r: saved.r !== undefined && saved.r !== "" ? Number(saved.r) : s.r,
-        w: saved.w !== undefined && saved.w !== "" ? Number(saved.w) : s.w,
-        note: s.note || ""
-      };
-    })
-  }));
-
-  const snapshot  = state.loadedRoutineSnapshot;
-  const current   = JSON.stringify(r.exercises);
-  const updated   = JSON.stringify(updatedExercises);
-  const hasStructuralChange = snapshot && current !== snapshot;
-  const hasWeightChange     = snapshot && updated !== snapshot;
-  const hasAnyChange        = hasStructuralChange || hasWeightChange;
-
-  if (!hasAnyChange) {
-    clearLoadedRoutine();
-    return;
-  }
-
-  // Build a short summary of what changed
-  const lines = [];
-  const origExs = JSON.parse(snapshot);
-  updatedExercises.forEach((ex, ei) => {
-    const orig = origExs[ei];
-    if (!orig) { lines.push("+ " + ex.name + " (new)"); return; }
-    if (ex.sets.length !== orig.sets.length) {
-      lines.push(ex.name + ": " + orig.sets.length + " → " + ex.sets.length + " sets");
-    } else {
-      const wChanged = ex.sets.some((s, si) => s.w !== orig.sets[si]?.w);
-      const rChanged = ex.sets.some((s, si) => s.r !== orig.sets[si]?.r);
-      if (wChanged || rChanged) lines.push(ex.name + ": weights/reps updated");
-    }
-  });
-
-  const summary = lines.length
-    ? lines.slice(0, 3).join("\n") + (lines.length > 3 ? "\n+" + (lines.length-3) + " more" : "")
-    : "Sets or weights changed";
-
-  customConfirm("Save changes to routine \"" + r.name + "\"?\n\n" + summary + "\n\nThis updates it for next time.", () => {
-    // Apply updated sets to the routine
-    const ri = state.routines.findIndex(x => x.id === r.id);
-    if (ri !== -1) {
-      state.routines[ri] = { ...state.routines[ri], exercises: updatedExercises };
-      syncPush("saveRoutines", state.routines);
-      toast("✅ Routine updated");
-    }
-    clearLoadedRoutine();
-  }, () => {
-    // Discard — revert loadedRoutine sets to snapshot before clearing
-    if (snapshot) {
-      const ri = state.routines.findIndex(x => x.id === r.id);
-      if (ri !== -1) state.routines[ri].exercises = JSON.parse(snapshot);
-    }
-    clearLoadedRoutine();
-  });
-}
-
-
-function clearSessionInputs() {
-  state.sessionInputs = {};
-}
-
-function clearLoadedRoutine() {
-  state.loadedRoutine = null;
-  state.sessionDone = {};
-  state.sessionInputs = {};
-  state.currentWorkoutSessionId = null;
-  state.currentWorkoutWeekLabel = null;
-  localStorage.removeItem("gym_active_session");
-  document.getElementById("session-view").style.display = "none";
-  document.getElementById("free-log-section").style.display = "block";
-}
-
-function renderSessionView() {
-  const r = state.loadedRoutine;
-  if (!r) return;
-
-  document.getElementById("free-log-section").style.display = "none";
-  document.getElementById("session-view").style.display = "block";
-
-  document.getElementById("session-name").textContent = "📋 " + r.name;
-  const done = Object.keys(state.sessionDone || {}).length;
-  const subEl = document.getElementById("session-sub");
-  subEl.innerHTML = tagPills(r.tags || []) + '  <span style="color:var(--muted)">' + done + " / " + r.exercises.length + " done</span>";
-
-  // sync date
-  const dateEl = document.getElementById("log-date-session");
-  if (!dateEl.value) dateEl.value = todayStr();
-
-  const el = document.getElementById("session-exercises");
-  const date = dateEl.value || todayStr();
-
-  let html = "";
-  r.exercises.forEach((ex, ei) => {
-    const isDone = !!(state.sessionDone && state.sessionDone[ex.name]);
-    const prev = clientLogs().filter(l => l.exercise === ex.name && l.date <= date);
-    const best = prev.length ? Math.max(...prev.map(l => maxW(l.sets))) : null;
-    const plannedStr = ex.sets.map((s,i) => `${s.r}×${s.w>0?s.w+"kg":"BW"}`).join("  ");
-    const exMeta = state.exMeta[ex.name] || {};
-    const muscleTag = (exMeta.muscles || [exMeta.primary, exMeta.secondary].filter(Boolean)).filter(Boolean).join(" · ");
-
-    // build set rows html for logging area
-    let setRowsHtml = "";
-    ex.sets.forEach((s, si) => {
-      const saved   = (state.sessionInputs || {})[(ei+"-"+si)] || {};
-      const rVal    = saved.r !== undefined ? saved.r : (s.r || "");
-      const wVal    = saved.w !== undefined ? saved.w : (s.w || "");
-      const isDoneStyle = isDone ? "opacity:.7;" : "";
-      // Previous set weight for copy button
-      const prevSaved = si > 0 ? ((state.sessionInputs || {})[(ei+"-"+(si-1))] || {}) : null;
-      const prevW   = prevSaved ? (prevSaved.w || "") : "";
-      const showCopy = si > 0 && prevW !== "" && wVal === "";
-      const totalSets = ex.sets.length;
-      setRowsHtml += `<div class="set-row" id="srow-${ei}-${si}">
-        <div class="set-num">${si+1}</div>
-        <input type="number" inputmode="numeric" placeholder="${s.r||8}" value="${rVal}"
-          id="sr-${ei}-${si}"
-          oninput="sessionSetChanged(${ei},${si})"
-          onkeydown="if(event.key==='Enter'||event.key==='Tab'){event.preventDefault();document.getElementById('sw-${ei}-${si}')?.focus();}"
-          style="${isDoneStyle}">
-        <div style="position:relative;flex:1;display:flex;align-items:center">
-          <input type="number" inputmode="decimal" placeholder="${s.w>0?s.w:0}" value="${wVal}"
-            id="sw-${ei}-${si}"
-            oninput="sessionSetChanged(${ei},${si})"
-            onkeydown="if(event.key==='Enter'||event.key==='Tab'){event.preventDefault();const nx=document.getElementById('sr-${ei}-${si+1}');if(nx)nx.focus();else document.getElementById('session-save-${ei}')?.focus();}"
-            style="${isDoneStyle}width:100%">
-          ${showCopy ? `<button onclick="copyPrevWeight(${ei},${si},${prevW})" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);background:#1e3a5f;border:none;border-radius:6px;color:#93c5fd;font-size:10px;font-weight:700;padding:2px 5px;cursor:pointer;white-space:nowrap">↑${prevW}</button>` : ""}
-        </div>
-        <button class="btn-del-set" onclick="sessionDelSet(${ei},${si})">×</button>
-      </div>`;
-    });
-
-    html += `<div class="routine-ex-card${isDone?" done":""}" id="rexcard-${ei}">
-      <div class="routine-ex-card-header" onclick="toggleSessionEx(${ei})">
-        <div class="rex-left">
-          <div class="rex-name">
-            ${isDone ? '<span style="color:var(--green)">✓</span>' : ""}
-            ${esc(ex.name)}
-            ${isDone ? '<span class="rex-done-badge">Done</span>' : ""}
-          </div>
-          <div class="rex-planned">${(() => {
-          const lastLog = prev.length ? [...prev].sort((a,b)=>b.date.localeCompare(a.date))[0] : null;
-          if (lastLog) return lastLog.sets.map(s=>`${s.r}×${s.w>0?s.w+"kg":"BW"}`).join(" · ") + ` <span style="opacity:.5;font-size:10px">(${lastLog.date})</span>`;
-          return "🆕 First time";
-        })()}${muscleTag ? `  <span style="opacity:.6">· ${muscleTag}</span>` : ""}</div>
-        </div>
-        <span class="rex-chevron${state.sessionOpenIdx===ei?" open":""}" id="chevron-${ei}">›</span>
-      </div>
-      <div class="routine-ex-log-area${state.sessionOpenIdx===ei?" open":""}" id="rexlog-${ei}">
-        ${(() => {
-          const lastLog = prev.length ? [...prev].sort((a,b)=>b.date.localeCompare(a.date))[0] : null;
-          if (!lastLog) return `<div class="prev-best-inline none">🆕 First time logging ${esc(ex.name)}</div>`;
-          const setsStr = lastLog.sets.map(s=>`${s.r}×${s.w>0?s.w+"kg":"BW"}`).join("  ·  ");
-          return `<div class="prev-best-inline has"><span style="opacity:.6;font-size:11px">${lastLog.date}</span>  ${setsStr}</div>`;
-        })()}
-        <div class="sets-header"><span>#</span><span>Reps</span><span>kg</span><span></span></div>
-        <div id="session-sets-${ei}">${setRowsHtml}</div>
-        <button class="btn btn-add-set" style="margin-bottom:10px" onclick="sessionAddSet(${ei})">+ Add Set</button>
-        <button class="btn btn-success" id="session-save-${ei}" onclick="sessionSaveEx(${ei})">${isDone?"✅ Update":"💾 Log Exercise"}</button>
-      </div>
-    </div>`;
-  });
-
-  el.innerHTML = html;
-}
-
-function toggleSessionEx(ei) {
-  state.sessionOpenIdx = state.sessionOpenIdx === ei ? null : ei;
-  renderSessionView();
-  if (state.sessionOpenIdx !== null) {
-    // scroll the card into view slightly
-    setTimeout(() => {
-      const card = document.getElementById("rexcard-" + ei);
-      if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }, 50);
-  }
-}
-
-function copyPrevWeight(ei, si, w) {
-  const wEl = document.getElementById("sw-" + ei + "-" + si);
-  if (!wEl) return;
-  wEl.value = w;
-  if (!state.sessionInputs) state.sessionInputs = {};
-  state.sessionInputs[ei + "-" + si] = {
-    r: (state.sessionInputs[ei + "-" + si] || {}).r || "",
-    w: String(w)
-  };
-  renderSessionView();
-  // Re-open and re-focus reps for this set
-  state.sessionOpenIdx = ei;
-  setTimeout(() => {
-    const rEl = document.getElementById("sr-" + ei + "-" + si);
-    if (rEl) rEl.focus();
-  }, 50);
-}
-
-
-function sessionSetChanged(ei, si) {
-  if (!state.sessionInputs) state.sessionInputs = {};
-  const rEl = document.getElementById("sr-" + ei + "-" + si);
-  const wEl = document.getElementById("sw-" + ei + "-" + si);
-  state.sessionInputs[ei + "-" + si] = {
-    r: rEl ? rEl.value : "",
-    w: wEl ? wEl.value : ""
-  };
-}
-
-function sessionAddSet(ei) {
-  const r = state.loadedRoutine;
-  if (!r) return;
-  r.exercises[ei].sets.push({ r: "", w: "" });
-  renderSessionView();
-  // re-open
-  state.sessionOpenIdx = ei;
-  renderSessionView();
-}
-
-function sessionDelSet(ei, si) {
-  const r = state.loadedRoutine;
-  if (!r || r.exercises[ei].sets.length === 1) return;
-  r.exercises[ei].sets.splice(si, 1);
-  state.sessionOpenIdx = ei;
-  renderSessionView();
-}
-
-async function sessionSaveEx(ei) {
-  const r = state.loadedRoutine;
-  if (!r) return;
-  const ex = r.exercises[ei];
-  const date = document.getElementById("log-date-session").value || todayStr();
-
-  // Collect sets from current inputs
-  const sets = [];
-  ex.sets.forEach((s, si) => {
-    const rEl = document.getElementById("sr-" + ei + "-" + si);
-    const wEl = document.getElementById("sw-" + ei + "-" + si);
-    const rVal = rEl ? Number(rEl.value) : 0;
-    const wVal = wEl ? Number(wEl.value) : 0;
-    if (rVal > 0) sets.push({ r: rVal, w: wVal });
-  });
-
-  if (!sets.length) { toast("⚠ Enter at least one set"); return; }
-
-  if (!state.sessionDone) state.sessionDone = {};
-  const existingId = state.sessionDone[ex.name];
-
-  if (existingId) {
-    // ── UPDATE existing log entry ──────────────────────────────
-    const idx = state.logs.findIndex(l => l.id === existingId);
-    if (idx !== -1) {
-      state.logs[idx] = { ...state.logs[idx], date, sets };
-      persist();
-      toast("✅ " + ex.name + " updated!");
-      if (state.scriptUrl) {
-        try { await fetchApi(state.scriptUrl, "updateLog", state.logs[idx]); setBadge("ok"); }
-        catch { setBadge("err"); }
-      }
-    }
-  } else {
-    // ── ADD new log entry ──────────────────────────────────────
-    const entry = { date, exercise: ex.name, sets, clientId: state.activeClientId,
-      workoutSessionId: state.currentWorkoutSessionId,
-      routineName: r.name, weekLabel: state.currentWorkoutWeekLabel };
-    const tempId = Date.now();
-    state.logs.push({ ...entry, id: tempId });
-    state.sessionDone[ex.name] = tempId;
-    persist();
-    toast("✅ " + ex.name + " logged!");
-    if (state.scriptUrl) {
-      try {
-        const res = await fetchApi(state.scriptUrl, "addLog", entry);
-        if (res.id) {
-          const li = state.logs.findIndex(l => l.id === tempId);
-          if (li !== -1) { state.logs[li].id = res.id; state.sessionDone[ex.name] = res.id; }
-        }
-        setBadge("ok");
-      } catch { setBadge("err"); }
-    }
-  }
-
-  renderSessionView();
-}
-
-// ─── LOG tab ──────────────────────────────────────────────────────────────────
-function onDayChange() {
-  // Day filtering removed — library is now flat
-  renderExerciseDropdown();
-}
-
-
-
-// Muscle picker helpers — shared by Add Exercise and Edit Exercise modals
-let newExMuscles  = [];
-let editExMuscles = [];
-
-function allMuscleOptions() {
-  return [...ALL_MUSCLES, ...state.customMuscles];
-}
-
-function populateMuscleDropdowns() {
-  ["new-ex-muscle-pick","edit-ex-muscle-pick"].forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.innerHTML = '<option value="">— Select muscle —</option>';
-    allMuscleOptions().forEach(m => {
-      const o = document.createElement("option");
-      o.value = m; o.textContent = m;
-      el.appendChild(o);
-    });
-  });
-}
-
-function renderMuscleTags(containerId, muscles, onRemove) {
-  const el = document.getElementById(containerId);
-  if (!el) return;
-  el.innerHTML = muscles.length
-    ? muscles.map((m, i) => `<span class="muscle-tag">${esc(m)}<button onclick="${onRemove}(${i})" title="Remove">×</button></span>`).join("")
-    : `<span style="font-size:12px;color:var(--muted)">No muscles selected</span>`;
-}
-
-// ── New Exercise muscle helpers
-function newExAddMuscle() {
-  const sel = document.getElementById("new-ex-muscle-pick");
-  const val = sel?.value;
-  if (!val || newExMuscles.includes(val)) return;
-  newExMuscles.push(val);
-  sel.value = "";
-  renderMuscleTags("new-ex-muscles-tags", newExMuscles, "newExRemoveMuscle");
-}
-function newExRemoveMuscle(i) {
-  newExMuscles.splice(i, 1);
-  renderMuscleTags("new-ex-muscles-tags", newExMuscles, "newExRemoveMuscle");
-}
-function newExAddCustomMuscle() {
-  showCustomMuscleInput("new");
-}
-function getNewExMuscles() { return [...newExMuscles]; }
-function resetNewExMuscles() {
-  newExMuscles = [];
-  renderMuscleTags("new-ex-muscles-tags", newExMuscles, "newExRemoveMuscle");
-}
-
-// ── Edit Exercise muscle helpers
-function editExAddMuscle() {
-  const sel = document.getElementById("edit-ex-muscle-pick");
-  const val = sel?.value;
-  if (!val || editExMuscles.includes(val)) return;
-  editExMuscles.push(val);
-  sel.value = "";
-  renderMuscleTags("edit-ex-muscles-tags", editExMuscles, "editExRemoveMuscle");
-}
-function editExRemoveMuscle(i) {
-  editExMuscles.splice(i, 1);
-  renderMuscleTags("edit-ex-muscles-tags", editExMuscles, "editExRemoveMuscle");
-}
-function editExAddCustomMuscle() {
-  showCustomMuscleInput("edit");
-}
-
-let customMuscleInputTarget = null;
-function showCustomMuscleInput(target) {
-  customMuscleInputTarget = target;
-  const el = document.getElementById("custom-muscle-overlay");
-  document.getElementById("custom-muscle-input").value = "";
-  el.classList.add("show");
-  setTimeout(() => document.getElementById("custom-muscle-input").focus(), 50);
-}
-function closeCustomMuscleInput() {
-  document.getElementById("custom-muscle-overlay").classList.remove("show");
-}
-function confirmCustomMuscle() {
-  const val = document.getElementById("custom-muscle-input").value.trim();
-  if (!val) { closeCustomMuscleInput(); return; }
-  addCustomMuscle(val);
-  populateMuscleDropdowns();
-  if (customMuscleInputTarget === "new") {
-    if (!newExMuscles.includes(val)) {
-      newExMuscles.push(val);
-      renderMuscleTags("new-ex-muscles-tags", newExMuscles, "newExRemoveMuscle");
-    }
-  } else {
-    if (!editExMuscles.includes(val)) {
-      editExMuscles.push(val);
-      renderMuscleTags("edit-ex-muscles-tags", editExMuscles, "editExRemoveMuscle");
-    }
-  }
-  closeCustomMuscleInput();
-  toast("✅ Custom muscle added: " + val);
-}
-function getEditExMuscles() { return [...editExMuscles]; }
-// populateDaySelects removed — library is now flat, tags are per-routine
-function renderExerciseDropdown(targetId) {
-  const sel = document.getElementById(targetId || "log-exercise");
-  if (!sel) return;
-  const cur = sel.value;
-  sel.innerHTML = '<option value="">— Select exercise —</option>';
-  const sorted = [...state.library].sort((a,b) => a.name.localeCompare(b.name));
-  sorted.forEach(ex => {
-    const o = document.createElement("option");
-    o.value = ex.name; o.textContent = ex.name;
-    sel.appendChild(o);
-  });
-  if (cur) sel.value = cur;
-}
-
-function onExerciseChange() {
-  const ex = document.getElementById("log-exercise").value;
-  if (!ex) { hideSetsSection(); return; }
-
-  const date = document.getElementById("log-date").value;
-  const prev = clientLogs().filter(l => l.exercise === ex && l.date <= date && l.id !== state.editId);
-  const best = prev.length ? Math.max(...prev.map(l => maxW(l.sets))) : null;
-  const banner = document.getElementById("prev-banner");
-  banner.style.display = "block";
-  const meta = state.exMeta[ex] || {};
-  const muscleStr = (meta.muscles || [meta.primary, meta.secondary].filter(Boolean)).filter(Boolean).join(" · ");
-  const lastLog = prev.length ? [...prev].sort((a,b) => b.date.localeCompare(a.date))[0] : null;
-  if (lastLog) {
-    const setsStr = lastLog.sets.map(s => `${s.r}×${s.w > 0 ? s.w + "kg" : "BW"}`).join("  ·  ");
-    banner.className = "prev-banner has";
-    banner.innerHTML = `<span style="opacity:.6;font-size:11px">${lastLog.date}</span>  ${setsStr}${muscleStr ? `  <span style="opacity:.5;font-size:11px">· ${muscleStr}</span>` : ""}`;
-  } else {
-    banner.className = "prev-banner none";
-    banner.innerHTML = `🆕 First time logging ${esc(ex)}${muscleStr ? `  <span style="opacity:.5;font-size:11px">· ${muscleStr}</span>` : ""}`;
-  }
-
-  if (state.editId === null) {
-    // Check if a routine is loaded and has this exercise
-    if (state.loadedRoutine) {
-      const routineEx = state.loadedRoutine.exercises.find(e => e.name === ex);
-      if (routineEx) {
-        state.sets = routineEx.sets.map(s => ({ r: String(s.r), w: String(s.w) }));
-      } else {
-        state.sets = [{ r: "", w: "" }];
-      }
-    } else {
-      state.sets = [{ r: "", w: "" }];
-    }
-    renderSets();
-  }
-
-  document.getElementById("sets-section").style.display = "block";
-  updateSaveBtn();
-}
-
-function hideSetsSection() {
-  document.getElementById("prev-banner").style.display = "none";
-  document.getElementById("sets-section").style.display = "none";
-  updateSaveBtn();
-}
-
-function addSet() {
-  state.sets.push({ r: "", w: "" });
-  renderSets();
-}
-
-function removeSet(i) {
-  if (state.sets.length === 1) return;
-  state.sets.splice(i, 1);
-  renderSets();
-}
-
-function renderSets() {
-  const container = document.getElementById("sets-container");
-  const date = document.getElementById("log-date").value;
-  const ex   = document.getElementById("log-exercise").value;
-  const prev = clientLogs().filter(l => l.exercise === ex && l.date <= date && l.id !== state.editId);
-  const best = prev.length ? Math.max(...prev.map(l => maxW(l.sets))) : null;
-  container.innerHTML = "";
-  state.sets.forEach((s, i) => {
-    const isPR = best !== null && Number(s.w) > best;
-    const row = document.createElement("div");
-    row.className = "set-row";
-    row.innerHTML = `
-      <div class="set-num">${i + 1}</div>
-      <input type="number" inputmode="numeric" placeholder="8" value="${s.r}"
-        oninput="state.sets[${i}].r=this.value;updateSaveBtn()">
-      <input type="number" inputmode="decimal" placeholder="0" value="${s.w}"
-        oninput="state.sets[${i}].w=this.value;updateSaveBtn();this.classList.toggle('pr',Number(this.value)>${best||0}&&${best!==null})"
-        class="${isPR ? "pr" : ""}">
-      <button class="btn-del-set" onclick="removeSet(${i})">×</button>
-    `;
-    container.appendChild(row);
-  });
-}
-
-function updateSaveBtn() {
-  const ex = document.getElementById("log-exercise").value;
-  const hasValid = state.sets.some(s => s.r !== "" && s.w !== "");
-  document.getElementById("save-btn").disabled = !ex || !hasValid;
-}
-
-async function saveEntry() {
-  const date     = document.getElementById("log-date").value;
-  const exercise = document.getElementById("log-exercise").value;
-  const validSets = state.sets.filter(s => s.r !== "" && s.w !== "")
-                               .map(s => ({ r: Number(s.r), w: Number(s.w) }));
-  if (!exercise || !validSets.length) return;
-
-  const entry = { date, exercise, sets: validSets, clientId: state.activeClientId };
-  const btn = document.getElementById("save-btn");
-  btn.textContent = "Saving…"; btn.disabled = true;
-
-  if (state.editId !== null) {
-    entry.id = state.editId;
-    state.logs = state.logs.map(l => l.id === state.editId ? entry : l);
-    if (state.scriptUrl) {
-      try { await fetchApi(state.scriptUrl, "updateLog", entry); setBadge("ok"); } catch { setBadge("err"); }
-    }
-    cancelEdit();
-  } else {
-    const tempId = Date.now();
-    state.logs.push({ ...entry, id: tempId });
-    if (state.scriptUrl) {
-      try {
-        const res = await fetchApi(state.scriptUrl, "addLog", entry);
-        if (res.id) {
-          const idx = state.logs.findIndex(l => l.id === tempId);
-          if (idx !== -1) state.logs[idx].id = res.id;
-        }
-        setBadge("ok");
-      } catch { setBadge("err"); }
-    }
-  }
-
-  persist();
-  renderProgExerciseDropdown();
-  toast("✅ Saved!");
-  btn.textContent = "💾 Save Exercise";
-  document.getElementById("log-exercise").value = "";
-  state.sets = [{ r: "", w: "" }];
-  hideSetsSection();
-}
-
-function cancelEdit() {
-  state.editId = null;
-  document.getElementById("cancel-btn").style.display = "none";
-  document.getElementById("save-btn").textContent = "💾 Save Exercise";
-  document.getElementById("log-exercise").value = "";
-  state.sets = [{ r: "", w: "" }];
-  hideSetsSection();
-}
-
-function startEdit(id) {
-  const entry = state.logs.find(l => l.id === id);
-  if (!entry) return;
-  state.editId = id;
-  // Clear any active session so the log tab is free
-  state.loadedRoutine = null;
-  state.sessionInputs = {};
-  state.sessionDone = {};
-  document.getElementById("log-date").value = entry.date;
-  renderExerciseDropdown();
-  document.getElementById("log-exercise").value = entry.exercise;
-  onExerciseChange();
-  state.sets = entry.sets.map(s => ({ r: String(s.r), w: String(s.w) }));
-  document.getElementById("prev-banner").style.display = "none";
-  document.getElementById("sets-section").style.display = "block";
-  renderSets();
-  document.getElementById("save-btn").textContent = "💾 Update Entry";
-  document.getElementById("save-btn").disabled = false;
-  document.getElementById("cancel-btn").style.display = "block";
-  switchTab("log");
-  window.scrollTo(0, 0);
-}
-
-async function deleteSessionEntry(entryId, sid) {
-  const e = state.logs.find(l => l.id === entryId);
-  customConfirm(`Remove ${e?.exercise} from session?`, async () => {
-    state.logs = state.logs.filter(l => l.id !== entryId);
-    persist();
-    historyOpenSessions.add(sid);
-    renderHistory();
-    if (state.scriptUrl) {
-      try { await fetchApi(state.scriptUrl, "deleteLog", null, entryId); setBadge("ok"); }
-      catch { setBadge("err"); }
-    }
-    toast("🗑 Exercise removed from session");
-  });
-}
-
-
-async function deleteEntry(id) {
-  const e = state.logs.find(l => l.id === id);
-  customConfirm(`Delete ${e?.exercise} (${e?.date})?`, async () => {
-    state.logs = state.logs.filter(l => l.id !== id);
-    persist();
-    renderHistory();
-    if (state.scriptUrl) {
-      try { await fetchApi(state.scriptUrl, "deleteLog", null, id); setBadge("ok"); } catch { setBadge("err"); }
-    }
-    toast("🗑 Deleted");
-  });
-}
-
-// ─── PROGRESS tab ─────────────────────────────────────────────────────────────
-let progMode = "exercise"; // "exercise" | "routine"
-let routineCompareA = null; // workoutSessionId
-let routineCompareB = null;
-
-function setProgMode(mode) {
-  progMode = mode;
-  ["exercise","routine","muscles"].forEach(m => {
-    document.getElementById("prog-mode-" + m).classList.toggle("active", mode === m);
-    document.getElementById("prog-" + m + "-mode").style.display = mode === m ? "" : "none";
-  });
-  if (mode === "routine")  renderRoutineProgress();
-  if (mode === "exercise") renderProgress();
-  if (mode === "muscles")  renderMuscleVolume();
-}
-
-function renderProgExerciseDropdown() {
-  const sel = document.getElementById("prog-exercise");
-  const cur = sel.value;
-  const all = [...new Set(state.library.map(e => typeof e==="string"?e:e.name))].sort();
-  sel.innerHTML = "";
-  all.forEach(ex => {
-    const o = document.createElement("option");
-    o.value = ex; o.textContent = ex;
-    sel.appendChild(o);
-  });
-  if (cur && all.includes(cur)) sel.value = cur;
-}
-
-function renderRoutineProgressDropdown() {
-  const sel = document.getElementById("prog-routine-select");
-  const cur = sel.value;
-  sel.innerHTML = '<option value="">— Select routine —</option>';
-  const mine = state.routines.filter(r => r.clientId === state.activeClientId);
-  mine.forEach(r => {
-    const o = document.createElement("option");
-    o.value = r.id; o.textContent = r.name + (r.tags && r.tags.length ? " (" + r.tags.join(", ") + ")" : "");
-    sel.appendChild(o);
-  });
-  if (cur) sel.value = cur;
-}
-
-function renderRoutineProgress() {
-  const routineId = document.getElementById("prog-routine-select").value;
-  const el = document.getElementById("routine-progress-content");
-
-  if (!routineId) {
-    // Show all routines as quick-pick cards
-    const mine = state.routines.filter(r => r.clientId === state.activeClientId);
-    if (!mine.length) {
-      el.innerHTML = '<div class="empty">No routines yet. Create one in the Routines tab.</div>';
-      return;
-    }
-    // just wait for selection
-    el.innerHTML = '<div class="compare-hint">Select a routine above to see its session history and compare workouts.</div>';
-    return;
-  }
-
-  const routine = state.routines.find(r => r.id === routineId);
-  if (!routine) return;
-
-  // Gather all workout sessions for this routine (by routineName match)
-  const logs = clientLogs();
-  const sessionMap = new Map();
-  logs.forEach(l => {
-    if (!l.workoutSessionId || l.routineName !== routine.name) return;
-    if (!sessionMap.has(l.workoutSessionId)) {
-      sessionMap.set(l.workoutSessionId, { sid: l.workoutSessionId, date: l.date, weekLabel: l.weekLabel || "", day: l.day, entries: [] });
-    }
-    sessionMap.get(l.workoutSessionId).entries.push(l);
-  });
-
-  const sessions = [...sessionMap.values()].sort((a,b) => b.date.localeCompare(a.date));
-
-  if (!sessions.length) {
-    el.innerHTML = `<div class="empty">No logged sessions for <b>${esc(routine.name)}</b> yet.<br><br>Load this routine from the Routines tab and complete a session first.</div>`;
-    return;
-  }
-
-  // Reset compare selections if they no longer exist
-  const validSids = new Set(sessions.map(s => s.sid));
-  if (routineCompareA && !validSids.has(routineCompareA)) routineCompareA = null;
-  if (routineCompareB && !validSids.has(routineCompareB)) routineCompareB = null;
-
-  let html = "";
-
-  // ── Selected slots bar
-  const slotA = routineCompareA ? sessions.find(s=>s.sid===routineCompareA) : null;
-  const slotB = routineCompareB ? sessions.find(s=>s.sid===routineCompareB) : null;
-  html += `<div class="compare-selected-bar">
-    <div class="csb-slots">
-      <span class="csb-slot${slotA?" a":" empty"}">${slotA ? "A: "+slotA.date : "A: tap to pick"}</span>
-      <span class="csb-slot${slotB?" b":" empty"}">${slotB ? "B: "+slotB.date : "B: tap to pick"}</span>
-    </div>
-    <button class="csb-clear" onclick="clearCompare()">✕ Clear</button>
-  </div>`;
-
-  // ── Session list
-  html += `<div style="margin-bottom:14px">`;
-  sessions.forEach((s, idx) => {
-    const totalVol = s.entries.reduce((t,e)=>t+vol(e.sets),0);
-    const isA = s.sid === routineCompareA;
-    const isB = s.sid === routineCompareB;
-    const cls = isA ? "sel-a" : isB ? "sel-b" : "";
-    html += `<div class="routine-session-item ${cls}" onclick="selectCompareSession('${s.sid}')">
-      <div style="flex:1">
-        <div class="rsi-date">${s.date} ${s.weekLabel ? "· "+s.weekLabel : ""}</div>
-        <div class="rsi-meta">${s.entries.length} exercises · ${totalVol} kg total vol</div>
-      </div>
-      ${isA ? '<span class="rsi-badge a">A</span>' : isB ? '<span class="rsi-badge b">B</span>' : ""}
-    </div>`;
-  });
-  html += "</div>";
-
-  // ── Comparison panel
-  if (slotA && slotB) {
-    html += buildComparePanel(slotA, slotB, routine);
-  } else {
-    html += `<div class="compare-hint">Tap two sessions above to compare them (first tap = A, second = B)</div>`;
-  }
-
-  el.innerHTML = html;
-}
-
-function selectCompareSession(sid) {
-  if (routineCompareA === sid) { routineCompareA = null; }
-  else if (routineCompareB === sid) { routineCompareB = null; }
-  else if (!routineCompareA) { routineCompareA = sid; }
-  else if (!routineCompareB) { routineCompareB = sid; }
-  else { routineCompareA = sid; routineCompareB = null; }
-  renderRoutineProgress();
-}
-
-function clearCompare() {
-  routineCompareA = null; routineCompareB = null;
-  renderRoutineProgress();
-}
-
-function buildComparePanel(sessA, sessB, routine) {
-  const mapEntries = s => {
-    const m = {};
-    s.entries.forEach(e => m[e.exercise] = e);
-    return m;
-  };
-  const mapA = mapEntries(sessA);
-  const mapB = mapEntries(sessB);
-
-  // All exercises in routine order
-  const exercises = routine.exercises.map(e => e.name);
-  // Also include any logged in either session not in routine
-  const extra = new Set([...Object.keys(mapA), ...Object.keys(mapB)].filter(n => !exercises.includes(n)));
-  const allEx = [...exercises, ...extra];
-
-  const totalVolA = sessA.entries.reduce((t,e)=>t+vol(e.sets),0);
-  const totalVolB = sessB.entries.reduce((t,e)=>t+vol(e.sets),0);
-  const totalMaxA = exercises.reduce((t,n)=>t+(mapA[n]?maxW(mapA[n].sets):0),0);
-  const totalMaxB = exercises.reduce((t,n)=>t+(mapB[n]?maxW(mapB[n].sets):0),0);
-
-  const delta = (a, b, unit="kg") => {
-    if (a == null || b == null) return "";
-    const d = b - a;
-    if (d === 0) return `<span class="delta-badge eq">–</span>`;
-    const sign = d > 0 ? "+" : "";
-    const cls = d > 0 ? "up" : "dn";
-    return `<span class="delta-badge ${cls}">${sign}${d}${unit}</span>`;
-  };
-
-  let html = "";
-
-  // Summary row
-  html += `<div class="compare-summary">
-    <div class="compare-summary-card col-a"><div class="cs-val a">${sessA.date}</div><div class="cs-label">${sessA.weekLabel||"Session A"}</div></div>
-    <div class="compare-summary-card neutral"><div class="cs-val" style="color:var(--text)">${allEx.length}</div><div class="cs-label">Exercises</div></div>
-    <div class="compare-summary-card col-b"><div class="cs-val b">${sessB.date}</div><div class="cs-label">${sessB.weekLabel||"Session B"}</div></div>
-  </div>
-  <div class="compare-summary" style="margin-bottom:14px">
-    <div class="compare-summary-card col-a"><div class="cs-val a">${totalVolA} kg</div><div class="cs-label">Total Vol A</div></div>
-    <div class="compare-summary-card neutral"><div class="cs-val" style="color:${totalVolB>totalVolA?"var(--green)":totalVolB<totalVolA?"var(--accent)":"var(--muted)"}">${totalVolB>totalVolA?"+":""}${totalVolB-totalVolA} kg</div><div class="cs-label">Vol Δ</div></div>
-    <div class="compare-summary-card col-b"><div class="cs-val b">${totalVolB} kg</div><div class="cs-label">Total Vol B</div></div>
-  </div>`;
-
-  // Per-exercise comparison
-  html += `<div class="compare-panel">
-    <div class="compare-header">
-      <span class="col-a">Session A</span><span style="text-align:center">Exercise</span><span class="col-b" style="text-align:right">Session B</span>
-    </div>`;
-
-  allEx.forEach(exName => {
-    const eA = mapA[exName];
-    const eB = mapB[exName];
-    const wA = eA ? maxW(eA.sets) : null;
-    const wB = eB ? maxW(eB.sets) : null;
-    const vA = eA ? vol(eA.sets) : null;
-    const vB = eB ? vol(eB.sets) : null;
-
-    const wCmpA = wA != null && wB != null ? (wA > wB ? "better" : wA < wB ? "worse" : "same") : "same";
-    const wCmpB = wA != null && wB != null ? (wB > wA ? "better" : wB < wA ? "worse" : "same") : "same";
-
-    const setsA = eA ? eA.sets.map(s=>`${s.r}×${s.w>0?s.w+"kg":"BW"}`).join(" ") : "–";
-    const setsB = eB ? eB.sets.map(s=>`${s.r}×${s.w>0?s.w+"kg":"BW"}`).join(" ") : "–";
-
-    html += `<div class="compare-ex-block">
-      <div class="compare-ex-name">${esc(exName)}</div>
-      <div class="compare-row">
-        <div class="compare-val ${wCmpA}">${wA != null ? wA+"kg" : "–"}</div>
-        <div class="metric" style="text-align:center">Max kg ${delta(wA,wB)}</div>
-        <div class="compare-val ${wCmpB}" style="text-align:right">${wB != null ? wB+"kg" : "–"}</div>
-      </div>
-      <div class="compare-row" style="padding-top:0">
-        <div class="compare-val" style="font-size:11px;color:var(--muted);font-weight:400">${setsA}</div>
-        <div class="metric" style="text-align:center">Sets</div>
-        <div class="compare-val" style="font-size:11px;color:var(--muted);font-weight:400;text-align:right">${setsB}</div>
-      </div>
-      <div class="compare-row" style="padding-top:0">
-        <div class="compare-val" style="font-size:12px">${vA != null ? vA+"kg" : "–"}</div>
-        <div class="metric" style="text-align:center">Volume ${delta(vA,vB)}</div>
-        <div class="compare-val" style="font-size:12px;text-align:right">${vB != null ? vB+"kg" : "–"}</div>
-      </div>
-    </div>`;
-  });
-
-  html += "</div>";
-  return html;
-}
-
-
-function getMuscleTarget(muscle) {
-  const key = (state.activeClientId || "me") + "_" + muscle;
-  return state.muscleTargets[key] ?? DEFAULT_MUSCLE_TARGETS[muscle] ?? 10;
-}
-function setMuscleTarget(muscle, value) {
-  const key = (state.activeClientId || "me") + "_" + muscle;
-  const num = parseInt(value);
-  if (!isNaN(num) && num > 0) {
-    state.muscleTargets[key] = num;
-  } else {
-    delete state.muscleTargets[key]; // revert to default
-  }
-  persist();
-  renderMuscleVolume();
-  syncPush("saveMuscleTargets", state.muscleTargets);
-}
-// ─── MUSCLE VOLUME (weekly summary) ─────────────────────────────────────────
-let muscleWeekOffset = 0; // 0 = current week, -1 = last week, etc.
-let muscleRangeMode = "week"; // "week" | "custom"
-let muscleCustomStart = "";
-let muscleCustomEnd   = "";
-
-function getWeekBounds(offset) {
-  const now = new Date();
-  const day = now.getDay(); // 0=Sun
-  const monday = new Date(now);
-  monday.setDate(now.getDate() - ((day + 6) % 7) + offset * 7);
-  monday.setHours(0,0,0,0);
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-  sunday.setHours(23,59,59,999);
-  const fmt = d => { const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,"0"), dd = String(d.getDate()).padStart(2,"0"); return `${y}-${m}-${dd}`; };
-  return { start: fmt(monday), end: fmt(sunday), label: fmt(monday) + " → " + fmt(sunday) };
-}
-
-function setMuscleRangeMode(mode) {
-  muscleRangeMode = mode;
-  // set default custom range to current week if not set
-  if (mode === "custom" && !muscleCustomStart) {
-    const { start, end } = getWeekBounds(0);
-    muscleCustomStart = start;
-    muscleCustomEnd   = end;
-  }
-  renderMuscleVolume();
-}
-
-function applyCustomRange() {
-  const s = document.getElementById("muscle-custom-start");
-  const e = document.getElementById("muscle-custom-end");
-  if (s && e && s.value && e.value) {
-    muscleCustomStart = s.value;
-    muscleCustomEnd   = e.value;
-    renderMuscleVolume();
-  }
-}
-
-function renderMuscleVolume() {
-  const el = document.getElementById("muscles-content");
-
-  // Determine date range
-  let start, end, rangeLabel;
-  if (muscleRangeMode === "today") {
-    start = end = todayStr();
-    rangeLabel = "Today";
-  } else if (muscleRangeMode === "custom" && muscleCustomStart && muscleCustomEnd) {
-    start = muscleCustomStart;
-    end   = muscleCustomEnd;
-    rangeLabel = null;
-  } else {
-    const bounds = getWeekBounds(muscleWeekOffset);
-    start = bounds.start; end = bounds.end;
-    rangeLabel = muscleWeekOffset === 0 ? "This Week" : muscleWeekOffset === -1 ? "Last Week" : bounds.label;
-  }
-
-  const logs = clientLogs().filter(l => l.date >= start && l.date <= end);
-
-  // Tally sets per muscle
-  const primarySets   = {};
-  const secondarySets = {};
-  ALL_MUSCLES.forEach(m => { primarySets[m] = 0; secondarySets[m] = 0; });
-
-  logs.forEach(log => {
-    const meta = state.exMeta[log.exercise] || {};
-    const setCount = log.sets.length;
-    const muscles = meta.muscles || [meta.primary, meta.secondary].filter(Boolean);
-    muscles.forEach((m, idx) => {
-      if (!m) return;
-      if (idx === 0) primarySets[m]   = (primarySets[m]   || 0) + setCount;
-      else           secondarySets[m] = (secondarySets[m] || 0) + setCount;
-    });
-  });
-
-  // ── Range controls
-  let html = `<div class="range-mode-bar">
-    <button class="range-mode-btn${muscleRangeMode==="today"?" active":""}" onclick="setMuscleRangeMode('today')">Today</button>
-    <button class="range-mode-btn${muscleRangeMode==="week"?" active":""}" onclick="setMuscleRangeMode('week')">This Week</button>
-    <button class="range-mode-btn${muscleRangeMode==="custom"?" active":""}" onclick="setMuscleRangeMode('custom')">Custom</button>
-  </div>`;
-
-  if (muscleRangeMode === "today") {
-    const today = todayStr();
-    html += `<div class="week-nav" style="justify-content:center">
-      <div class="week-nav-label">${today}</div>
-    </div>`;
-  } else if (muscleRangeMode === "week") {
-    html += `<div class="week-nav">
-      <button onclick="muscleWeekOffset--;renderMuscleVolume()">‹</button>
-      <div class="week-nav-label">${rangeLabel}</div>
-      <button onclick="if(muscleWeekOffset<0){muscleWeekOffset++;renderMuscleVolume()}" style="opacity:${muscleWeekOffset<0?1:0.2}">›</button>
-    </div>`;
-  } else {
-    html += `<div class="custom-range-row">
-      <div>
-        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:700">From</div>
-        <input type="date" id="muscle-custom-start" value="${muscleCustomStart}" onchange="applyCustomRange()">
-      </div>
-      <div>
-        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:700">To</div>
-        <input type="date" id="muscle-custom-end" value="${muscleCustomEnd}" onchange="applyCustomRange()">
-      </div>
-    </div>
-    <div style="font-size:11px;color:var(--muted);margin-bottom:10px;text-align:center">${start} → ${end}</div>`;
-  }
-
-  // Total sets this week
-  const totalSets = logs.reduce((t,l)=>t+l.sets.length, 0);
-  const uniqueMusclesTrained = ALL_MUSCLES.filter(m => primarySets[m] > 0).length;
-  html += `<div class="stat-grid" style="margin-bottom:14px">
-    <div class="stat-card"><div class="stat-val">${logs.length}</div><div class="stat-label">Exercises</div></div>
-    <div class="stat-card"><div class="stat-val">${totalSets}</div><div class="stat-label">Total Sets</div></div>
-    <div class="stat-card"><div class="stat-val">${uniqueMusclesTrained}</div><div class="stat-label">Muscles Hit</div></div>
-  </div>`;
-
-  // Group muscles by body region
-  const regions = [
-    { label: "Push / Upper", muscles: ["Chest","Front Delts","Side Delts","Triceps"] },
-    { label: "Pull / Upper", muscles: ["Lats","Rhomboids","Rear Delts","Biceps","Traps"] },
-    { label: "Lower Body",   muscles: ["Quads","Hamstrings","Glutes","Calves","Hip Flexors"] },
-    { label: "Core & Other", muscles: ["Abs","Obliques","Erector Spinae","Forearms"] },
-  ];
-
-  regions.forEach(region => {
-    html += `<div class="muscle-section-title">${region.label}</div><div class="muscle-grid">`;
-    region.muscles.forEach(muscle => {
-      const primary   = primarySets[muscle]   || 0;
-      const secondary = secondarySets[muscle] || 0;
-      const total     = primary + secondary;
-      const target    = getMuscleTarget(muscle);
-      const pct       = Math.min(100, Math.round((total / target) * 100));
-      const status    = total === 0 ? "zero" : total >= target ? "green" : total >= target * 0.5 ? "yellow" : "red";
-      const barColor  = status === "green" ? "var(--green)" : status === "yellow" ? "#fbbf24" : status === "zero" ? "var(--border)" : "var(--accent)";
-      const isDefault = !(state.muscleTargets[(state.activeClientId||"me")+"_"+muscle] !== undefined);
-      html += `<div class="muscle-card ${status}">
-        <div class="muscle-card-top">
-          <span class="muscle-name">${muscle}</span>
-          <span class="muscle-sets">${total > 0 ? total : "–"}</span>
-        </div>
-        <div class="muscle-bar-bg"><div class="muscle-bar-fill" style="width:${pct}%;background:${barColor}"></div></div>
-        ${secondary > 0 ? `<div class="muscle-secondary-tag">${primary} primary + ${secondary} secondary</div>` : ""}
-        <div style="display:flex;align-items:center;gap:4px;margin-top:4px">
-          <span style="font-size:10px;color:var(--muted)">Target:</span>
-          <input type="number" min="1" max="30"
-            value="${target}"
-            onchange="setMuscleTarget('${muscle}',this.value)"
-            style="width:42px;padding:2px 5px;font-size:11px;text-align:center;border-radius:5px;height:22px;background:var(--input-bg);border:1px solid var(--border);color:var(--text)">
-          <span style="font-size:10px;color:var(--muted)">sets${isDefault ? " (default)" : " ✎"}</span>
-        </div>
-      </div>`;
-    });
-    html += "</div>";
-  });
-
-  el.innerHTML = html;
-}
-
-function renderProgress() {
-  const ex  = document.getElementById("prog-exercise").value;
-  const day = "ALL"; // day filter removed
-  const el  = document.getElementById("progress-content");
-  const data = clientLogs()
-    .filter(l => l.exercise === ex && (day === "ALL" || l.day === day))
-    .sort((a, b) => a.date.localeCompare(b.date));
-
-  if (!data.length) {
-    el.innerHTML = `<div class="empty">No data yet for <b>${ex}</b>.</div>`;
-    return;
-  }
-
-  const bests = data.map(d => maxW(d.sets));
-  const allTimeBest = Math.max(...bests);
-
-  const volumes = data.map(d => d.sets.reduce((t,s) => t + s.r * s.w, 0));
-  const lastVol = volumes[volumes.length-1];
-  let html = `<div class="stat-grid">
-    <div class="stat-card"><div class="stat-val">${data.length}</div><div class="stat-label">Sessions</div></div>
-    <div class="stat-card"><div class="stat-val">${allTimeBest} kg</div><div class="stat-label">Best weight</div></div>
-    <div class="stat-card"><div class="stat-val">${bests[bests.length-1]} kg</div><div class="stat-label">Last weight</div></div>
-    <div class="stat-card"><div class="stat-val">${lastVol.toLocaleString()}</div><div class="stat-label">Last volume</div></div>
-  </div>`;
-  html += `<div class="chart-wrap"><div class="chart-label">Max weight per session (kg)</div><canvas id="prog-chart"></canvas></div>`;
-  html += `<div class="chart-wrap"><div class="chart-label">Volume per session (reps × kg)</div><canvas id="prog-chart-vol"></canvas></div>`;
-  html += `<div class="prog-table"><div class="prog-table-head"><span>Date</span><span style="text-align:center">Max</span><span style="padding-left:8px">Sets</span></div>`;
-  [...data].reverse().forEach(d => {
-    const mw = maxW(d.sets);
-    html += `<div class="prog-row">
-      <div><div style="font-size:12px;font-weight:600">${d.date}</div>${dayBadge(d.day)}</div>
-      <div class="prog-max${mw===allTimeBest?" best":""}">${mw}${mw===allTimeBest?" 🏆":""}</div>
-      <div class="prog-sets">${d.sets.map(s=>`${s.r}×${s.w>0?s.w+"kg":"BW"}`).join("  ")}</div>
-    </div>`;
-  });
-  html += "</div>";
-  el.innerHTML = html;
-
-  if (state.chartInstance) { state.chartInstance.destroy(); state.chartInstance = null; }
-  const ctx = document.getElementById("prog-chart");
-  if (ctx) {
-    state.chartInstance = new Chart(ctx, {
-      type: "line",
-      data: {
-        labels: data.map(d => d.date.slice(5)),
-        datasets: [{ data: bests, borderColor: "#e94560", backgroundColor: "rgba(233,69,96,0.12)", borderWidth: 2.5, pointBackgroundColor: "#e94560", pointRadius: 5, tension: 0.3, fill: true }]
-      },
-      options: {
-        responsive: true,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.parsed.y + " kg" } } },
-        scales: {
-          x: { ticks: { color: "#6b7280", font: { size: 10 } }, grid: { color: "#1e1e2e" } },
-          y: { ticks: { color: "#6b7280", font: { size: 10 } }, grid: { color: "#1e1e2e" } }
-        }
-      }
-    });
-    // Volume chart
-    const ctxVol = document.getElementById("prog-chart-vol");
-    if (ctxVol) {
-      if (state.chartInstanceVol) state.chartInstanceVol.destroy();
-      state.chartInstanceVol = new Chart(ctxVol, {
-        type: "bar",
-        data: {
-          labels: data.map(d => d.date.slice(5)),
-          datasets: [{ data: volumes, backgroundColor: "rgba(99,179,237,0.5)", borderColor: "#63b3ed", borderWidth: 1.5, borderRadius: 4 }]
-        },
-        options: {
-          responsive: true,
-          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.parsed.y.toLocaleString() + " kg·reps" } } },
-          scales: {
-            x: { ticks: { color: "#6b7280", font: { size: 10 } }, grid: { color: "#1e1e2e" } },
-            y: { ticks: { color: "#6b7280", font: { size: 10 } }, grid: { color: "#1e1e2e" } }
-          }
-        }
-      });
-    }
-  }
-}
-
-// ─── HISTORY tab ──────────────────────────────────────────────────────────────
-let historyOpenSessions = new Set();
-
-function toggleWorkoutSession(sid) {
-  if (historyOpenSessions.has(sid)) historyOpenSessions.delete(sid);
-  else historyOpenSessions.add(sid);
-  renderHistory();
-}
-
-async function deleteWorkoutSession(sessionId) {
-  // collect ids of all logs in this session
-  const ids = clientLogs()
-    .filter(l => l.workoutSessionId === sessionId)
-    .map(l => l.id);
-  customConfirm(`Delete session? (${ids.length} exercise${ids.length!==1?"s":""})`, async () => {
-    state.logs = state.logs.filter(l => !ids.includes(l.id));
-    persist();
-    renderHistory();
-    if (state.scriptUrl) {
-      for (const id of ids) {
-        try { await fetchApi(state.scriptUrl, "deleteLog", null, id); } catch {}
-      }
-      setBadge("ok");
-    }
-    toast("🗑 Workout deleted");
-  });
-}
-
-function renderHistory() {
-  const el = document.getElementById("history-content");
-  const logs = [...clientLogs()].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
-  if (!logs.length) { el.innerHTML = '<div class="empty">No entries yet for this client.</div>'; return; }
-
-  // Group: first by workoutSessionId, then standalone entries get their own group keyed by id
-  const sessionMap = new Map(); // sessionId -> { date, routineName, weekLabel, day, entries[] }
-  const order = []; // ordered list of sessionIds to render
-
-  logs.forEach(entry => {
-    const sid = entry.workoutSessionId || ("solo_" + entry.id);
-    if (!sessionMap.has(sid)) {
-      sessionMap.set(sid, {
-        sid,
-        date: entry.date,
-        routineName: entry.routineName || null,
-        weekLabel: entry.weekLabel || null,
-        day: entry.day,
-        entries: [],
-        isSolo: !entry.workoutSessionId,
-      });
-      order.push(sid);
-    }
-    sessionMap.get(sid).entries.push(entry);
-  });
-
-  let html = "";
-  let lastDate = "";
-
-  order.forEach(sid => {
-    const session = sessionMap.get(sid);
-    const isOpen = historyOpenSessions.has(sid);
-
-    if (session.date !== lastDate) {
-      html += `<div class="date-sep">${session.date}</div>`;
-      lastDate = session.date;
-    }
-
-    if (session.isSolo) {
-      // Single exercise — render as flat card (original style)
-      const entry = session.entries[0];
-      html += `<div class="history-card">
-        <div class="history-info">
-          <div style="display:flex;align-items:center;gap:7px;margin-bottom:4px">
-            ${entry.day ? dayBadge(entry.day) : ""}
-            <span class="history-name">${esc(entry.exercise)}</span>
-          </div>
-          <div class="history-sets">${entry.sets.map((s,i)=>`Set ${i+1}: ${s.r} × ${s.w>0?s.w+" kg":"BW"}`).join("  ·  ")}</div>
-          <div class="history-meta">Max: <b>${maxW(entry.sets)} kg</b> &nbsp;·&nbsp; Vol: ${vol(entry.sets)} kg</div>
-        </div>
-        <div class="history-actions">
-          <button onclick="startEdit(${entry.id})">✏️</button>
-          <button class="del" onclick="deleteEntry(${entry.id})">🗑</button>
-        </div>
-      </div>`;
-    } else {
-      // Full workout session card
-      const totalVol = session.entries.reduce((t, e) => t + vol(e.sets), 0);
-      const exCount = session.entries.length;
-      const titleLine = session.routineName
-        ? `${esc(session.routineName)}`
-        : "Workout";
-      const subLine = [
-        session.weekLabel,
-        `${exCount} exercise${exCount!==1?"s":""}`,
-        `${totalVol} kg total vol`
-      ].filter(Boolean).join("  ·  ");
-
-      html += `<div class="workout-session-card">
-        <div class="workout-session-header" onclick="toggleWorkoutSession('${sid}')">
-          <div class="ws-left">
-            <div class="ws-title">
-              ${titleLine}
-            </div>
-            <div class="ws-meta">${subLine}</div>
-          </div>
-          <div style="display:flex;align-items:center;gap:4px">
-            <div class="ws-actions" onclick="event.stopPropagation()">
-              <button class="del" onclick="deleteWorkoutSession('${sid}')">🗑</button>
-            </div>
-            <span class="ws-chevron${isOpen?" open":""}">›</span>
-          </div>
-        </div>
-        <div class="ws-open-body${isOpen?" open":""}">
-          <div class="ws-exercises">`;
-
-      session.entries.forEach(entry => {
-        html += `<div class="ws-ex-row" style="display:flex;align-items:flex-start;gap:8px">
-          <div style="flex:1">
-            <div class="ws-ex-name">${esc(entry.exercise)}${(()=>{const m=state.exMeta[entry.exercise]||{};const tags=(m.muscles||[m.primary,m.secondary].filter(Boolean)).filter(Boolean);return tags.length?` <span style="font-size:10px;color:var(--muted);font-weight:400">${tags.join(' · ')}</span>`:"";})()}</div>
-            <div class="ws-ex-sets">${entry.sets.map((s,i)=>`Set ${i+1}: ${s.r} × ${s.w>0?s.w+" kg":"BW"}`).join("  ·  ")}</div>
-            <div class="ws-ex-meta">Max: <b>${maxW(entry.sets)} kg</b> &nbsp;·&nbsp; Vol: ${vol(entry.sets)} kg</div>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;margin-top:2px">
-            <button onclick="openEditEntryModal(${entry.id})" style="background:var(--card2);border:none;border-radius:7px;color:var(--muted);padding:5px 8px;font-size:12px;cursor:pointer">✏️</button>
-            <button onclick="deleteSessionEntry(${entry.id},'${sid}')" style="background:#1a0a0a;border:none;border-radius:7px;color:var(--accent);padding:5px 8px;font-size:12px;cursor:pointer">🗑</button>
-          </div>
-        </div>`;
-      });
-
-      html += `
-          <button onclick="addExerciseToSession('${sid}')" style="width:100%;margin-top:8px;background:var(--card2);border:1px dashed var(--border);border-radius:8px;color:var(--muted);padding:8px;font-size:13px;cursor:pointer;font-family:inherit">+ Add exercise</button>
-        </div></div></div>`;
-    }
-  });
-
-  el.innerHTML = html;
-}
-
-// ─── LIBRARY tab ─────────────────────────────────────────────────────────────
-function renderLibrary() {
-  const el = document.getElementById("library-content");
-  if (!el) return;
-  const searchEl = document.getElementById("lib-search");
-  const q = searchEl ? searchEl.value.trim().toLowerCase() : "";
-  const lib = state.library.filter(ex =>
-    !q || ex.name.toLowerCase().includes(q) ||
-    (ex.muscles || []).some(m => m.toLowerCase().includes(q))
-  );
-  if (!lib.length) {
-    el.innerHTML = '<div class="empty">No exercises found.</div>';
-    return;
-  }
-  let html = '<div class="lib-body" style="border-radius:12px;overflow:hidden">';
-  lib.forEach((ex, i) => {
-    const muscles = (ex.muscles || []).join(", ");
-    const realIdx = state.library.indexOf(ex);
-    html += `<div class="lib-item">
-      <div style="flex:1">
-        <div style="font-weight:600">${esc(ex.name)}</div>
-        ${muscles ? `<div style="font-size:11px;color:var(--muted);margin-top:2px">🎯 ${esc(muscles)}</div>` : ""}
-      </div>
-      <button onclick="openEditExModal(${realIdx})" style="color:var(--muted);background:none;border:none;font-size:15px;cursor:pointer;padding:0 6px">✏️</button>
-      <button onclick="removeExercise(${realIdx})" style="color:var(--accent);background:none;border:none;font-size:18px;cursor:pointer;padding:0 4px">×</button>
-    </div>`;
-  });
-  html += "</div>";
-  el.innerHTML = html;
-}
-
-
-// ─── Routine builder tag helpers ──────────────────────────────────────────────
-function renderTagToggles() {
-  const el = document.getElementById("rbuilder-tag-toggles");
-  if (!el) return;
-  const tags = (state.routineTags && state.routineTags.length)
-    ? state.routineTags
-    : ["Upper","Lower","Full Body","Push","Pull","Legs","Arms","Cardio"];
-  el.innerHTML = tags.map(t => {
-    const on = rbuilderTags.includes(t);
-    const c  = tagColor(t);
-    const bg = on ? c : "var(--card2)";
-    const col = on ? "#fff" : "var(--muted)";
-    const border = on ? "none" : "1px solid var(--border)";
-    const esc_t = t.replace(/'/g, "\'");
-    return `<button
-      onclick="toggleRoutineTag('${esc_t}')"
-      oncontextmenu="deleteRoutineTag('${esc_t}');event.preventDefault()"
-      ontouchstart="startTagHold('${esc_t}',event)"
-      ontouchend="cancelTagHold()"
-      ontouchmove="cancelTagHold()"
-      title="Tap to toggle · Hold to delete"
-      style="background:${bg};color:${col};border:${border};border-radius:20px;
-             padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;
-             font-family:inherit;transition:all .15s;position:relative">${t}</button>`;
-  }).join("") +
-  `<button onclick="rbuilderAddCustomTag()"
-    style="background:var(--card2);color:var(--muted);border:1px dashed var(--border);
-           border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700;
-           cursor:pointer;font-family:inherit">+ Custom</button>`;
-}
-
-let _tagHoldTimer = null;
-
-function startTagHold(t, e) {
-  cancelTagHold();
-  _tagHoldTimer = setTimeout(() => {
-    _tagHoldTimer = null;
-    deleteRoutineTag(t);
-  }, 600);
-}
-
-function cancelTagHold() {
-  if (_tagHoldTimer) { clearTimeout(_tagHoldTimer); _tagHoldTimer = null; }
-}
-
-async function deleteRoutineTag(t) {
-  const usedIn = state.routines.filter(r => r.tags && r.tags.includes(t)).map(r => r.name);
-  const warning = usedIn.length
-    ? `\nAlso removes it from: ${usedIn.join(", ")}` : "";
-  customConfirm(`Delete tag "${t}"?${warning}`, () => {
-    state.routineTags = state.routineTags.filter(x => x !== t);
-    rbuilderTags = rbuilderTags.filter(x => x !== t);
-    // Remove from all routines that have it
-    state.routines = state.routines.map(r => ({
-      ...r, tags: (r.tags || []).filter(x => x !== t)
-    }));
-    persist();
-    syncPush("saveRoutines", state.routines);
-    renderTagToggles();
-    renderRoutines();
-  });
-}
-
-function toggleRoutineTag(t) {
-  const i = rbuilderTags.indexOf(t);
-  if (i === -1) rbuilderTags.push(t);
-  else rbuilderTags.splice(i, 1);
-  renderTagToggles();
-}
-
-function rbuilderAddCustomTag() {
-  showCustomTagInput();
-}
-
-function populateTagPicker() { renderTagToggles(); }
-function renderRbuilderTagPills() { renderTagToggles(); }
-
-
-function showCustomTagInput() {
-  customTagCallback = (tag) => {
-    if (!state.routineTags) state.routineTags = [];
-    if (!state.routineTags.includes(tag)) state.routineTags.push(tag);
-    if (!rbuilderTags.includes(tag)) rbuilderTags.push(tag);
-    renderTagToggles();
-    persist();
-  };
-  document.getElementById("custom-tag-input").value = "";
-  document.getElementById("custom-tag-overlay").classList.add("show");
-  setTimeout(() => document.getElementById("custom-tag-input").focus(), 50);
-}
-
-function closeCustomTagInput() {
-  document.getElementById("custom-tag-overlay").classList.remove("show");
-}
-
-function confirmCustomTag() {
-  const val = document.getElementById("custom-tag-input").value.trim();
-  if (val && customTagCallback) customTagCallback(val);
-  closeCustomTagInput();
-}
-
-
-
-// ─── LIBRARY CRUD ─────────────────────────────────────────────────────────────
-async function addExercise() {
-  const name    = document.getElementById("new-ex-name").value.trim();
-  const muscles = getNewExMuscles();
-  if (!name) return;
-  if (state.library.some(e => e.name.toLowerCase() === name.toLowerCase())) {
-    toast("⚠ Already in library"); return;
-  }
-  state.library.push({ name, muscles });
-  rebuildExMeta();
-  document.getElementById("new-ex-name").value = "";
-  resetNewExMuscles();
-  persist();
-  renderLibrary();
-  renderExerciseDropdown();
-  renderProgExerciseDropdown();
-  if (state.scriptUrl) {
-    try { await fetchApi(state.scriptUrl, "saveLibrary", state.library); setBadge("ok"); }
-    catch { setBadge("err"); }
-  }
-  toast("✅ Added: " + name);
-}
-
-async function removeExercise(i) {
-  const ex = state.library[i];
-  customConfirm(`Remove "${ex?.name}" from library?`, async () => {
-    state.library.splice(i, 1);
-    rebuildExMeta();
-    persist();
-    renderLibrary();
-    renderExerciseDropdown();
-    renderProgExerciseDropdown();
-    if (state.scriptUrl) {
-      try { await fetchApi(state.scriptUrl, "saveLibrary", state.library); setBadge("ok"); }
-      catch { setBadge("err"); }
-    }
-  });
-}
-
-let editExDay = null, editExIdx = null;
-
-function openEditExModal(idx) {
-  const ex = state.library[idx];
-  if (!ex) return;
-  editExIdx = idx;
-  document.getElementById("edit-ex-name").value = ex.name;
-  populateMuscleDropdowns();
-  editExMuscles = ex.muscles ? [...ex.muscles] : [];
-  renderMuscleTags("edit-ex-muscles-tags", editExMuscles, "editExRemoveMuscle");
-  document.getElementById("edit-ex-modal").classList.add("show");
-}
-
-function closeEditExModal() {
-  document.getElementById("edit-ex-modal").classList.remove("show");
-}
-
-async function saveEditEx() {
-  if (editExIdx === null) return;
-  const name    = document.getElementById("edit-ex-name").value.trim();
-  const muscles = getEditExMuscles();
-  if (!name) return;
-  state.library[editExIdx] = { name, muscles };
-  rebuildExMeta();
-  closeEditExModal();
-  persist();
-  renderLibrary();
-  renderExerciseDropdown();
-  renderProgExerciseDropdown();
-  if (state.scriptUrl) {
-    try { await fetchApi(state.scriptUrl, "saveLibrary", state.library); setBadge("ok"); }
-    catch { setBadge("err"); }
-  }
-  toast("✅ Exercise updated");
-}
-
-// ─── EDIT ENTRY MODAL ────────────────────────────────────────────────────────
-let editModalEntryId = null;
-let editModalSets    = [];
-
-function openEditEntryModal(id) {
-  const entry = state.logs.find(l => l.id === id);
-  if (!entry) return;
-  editModalEntryId = id;
-  editModalSets = entry.sets.map(s => ({ r: String(s.r), w: String(s.w) }));
-  document.getElementById("edit-entry-title").textContent = "✏️ " + entry.exercise;
-  document.getElementById("edit-entry-date").value = entry.date;
-  renderEditModalSets();
-  document.getElementById("edit-entry-modal").classList.add("show");
-}
-
-function closeEditEntryModal() {
-  document.getElementById("edit-entry-modal").classList.remove("show");
-}
-
-function renderEditModalSets() {
-  const container = document.getElementById("edit-entry-sets");
-  container.innerHTML = "";
-  editModalSets.forEach((s, i) => {
-    const row = document.createElement("div");
-    row.className = "set-row";
-    row.innerHTML = `
-      <div class="set-num">${i + 1}</div>
-      <input type="number" inputmode="numeric" placeholder="Reps" value="${s.r}"
-        oninput="editModalSets[${i}].r=this.value">
-      <input type="number" inputmode="decimal" placeholder="kg" value="${s.w}"
-        oninput="editModalSets[${i}].w=this.value">
-      <button class="set-del" onclick="editModalRemoveSet(${i})">×</button>
-    `;
-    container.appendChild(row);
-  });
-}
-
-function editModalAddSet() {
-  editModalSets.push({ r: "", w: "" });
-  renderEditModalSets();
-}
-
-function editModalRemoveSet(i) {
-  if (editModalSets.length <= 1) return;
-  editModalSets.splice(i, 1);
-  renderEditModalSets();
-}
-
-async function saveEditEntry() {
-  if (editModalEntryId === null) return;
-  const date = document.getElementById("edit-entry-date").value;
-  const validSets = editModalSets
-    .filter(s => s.r !== "" && s.w !== "")
-    .map(s => ({ r: Number(s.r), w: Number(s.w) }));
-  if (!validSets.length) return;
-  const idx = state.logs.findIndex(l => l.id === editModalEntryId);
-  if (idx === -1) return;
-  state.logs[idx] = { ...state.logs[idx], date, sets: validSets };
-  persist();
-  closeEditEntryModal();
-  renderHistory();
-  renderProgress();
-  if (state.scriptUrl) {
-    try { await fetchApi(state.scriptUrl, "updateLog", state.logs[idx]); setBadge("ok"); }
-    catch { setBadge("err"); }
-  }
-  toast("✅ Entry updated");
-}
-
-// ─── TIMER ────────────────────────────────────────────────────────────────────
-let timerInterval  = null;
-let timerRunning   = false;
-let timerSeconds   = 0;
-let timerMode      = "stop";
-let timerCountdownFrom = 0;
-
-function timerFmt(s) {
-  const abs = Math.abs(s);
-  const m = Math.floor(abs / 60);
-  const sec = abs % 60;
-  return (s < 0 ? "-" : "") + m + ":" + String(sec).padStart(2, "0");
-}
-
-function timerRender() {
-  const disp = document.getElementById("timer-display");
-  const btn  = document.getElementById("timer-playpause");
-  if (!disp) return;
-  disp.textContent = timerFmt(timerSeconds);
-  disp.className = "";
-  if (timerMode === "run") disp.classList.add("running");
-  else if (timerMode === "countdown") {
-    if (timerSeconds <= 0) disp.classList.add("done");
-    else if (timerSeconds <= 10) disp.classList.add("countdown");
-    else disp.classList.add("running");
-  }
-  if (btn) {
-    btn.textContent = timerRunning ? "⏸" : "▶";
-    btn.className   = "timer-btn " + (timerRunning ? "green" : "primary");
-  }
-}
-
-function timerTick() {
-  if (timerMode === "run") { timerSeconds++; }
-  else if (timerMode === "countdown") {
-    timerSeconds--;
-    if (timerSeconds <= 0) {
-      timerSeconds = 0; timerStop();
-      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-      timerRender(); return;
-    }
-  }
-  timerRender();
-}
-
-function timerToggle() {
-  if (timerRunning) { timerStop(); }
-  else {
-    if (timerMode === "stop") timerMode = "run";
-    timerRunning = true;
-    timerInterval = setInterval(timerTick, 1000);
-  }
-  timerRender();
-}
-
-function timerStop() {
-  timerRunning = false;
-  clearInterval(timerInterval);
-  timerInterval = null;
-}
-
-function timerReset() {
-  timerStop();
-  timerSeconds = timerCountdownFrom;
-  timerMode = timerCountdownFrom > 0 ? "countdown" : "stop";
-  document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active-preset"));
-  if (timerCountdownFrom > 0) {
-    document.querySelectorAll(".preset-btn").forEach(b => {
-      if (b.getAttribute("onclick") === "timerSetCountdown(" + timerCountdownFrom + ")") {
-        b.classList.add("active-preset");
-      }
-    });
-  }
-  timerRender();
-}
-
-function timerSetCountdown(seconds) {
-  timerStop();
-  timerCountdownFrom = seconds;
-  timerSeconds = seconds;
-  timerMode = "countdown";
-  document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active-preset"));
-  if (event && event.target) event.target.classList.add("active-preset");
-  timerRender();
-  timerToggle();
-}
-
-window.addEventListener("DOMContentLoaded", () => { timerRender(); });
-
-
-// ─── DRAG & DROP — Routines ───────────────────────────────────────────────────
-let _dragRoutineId = null;
-
-function routineDragStart(e) {
-  _dragRoutineId = e.currentTarget.dataset.id;
-  e.currentTarget.classList.add("dragging");
-  e.dataTransfer.effectAllowed = "move";
-}
-
-function routineDragOver(e) {
-  e.preventDefault();
-  const card = e.currentTarget;
-  const rect = card.getBoundingClientRect();
-  const mid  = rect.top + rect.height / 2;
-  card.classList.remove("drag-over-top","drag-over-bottom");
-  card.classList.add(e.clientY < mid ? "drag-over-top" : "drag-over-bottom");
-}
-
-function routineDragLeave(e) {
-  e.currentTarget.classList.remove("drag-over-top","drag-over-bottom");
-}
-
-function routineDrop(e) {
-  e.preventDefault();
-  const target = e.currentTarget;
-  const targetId = target.dataset.id;
-  if (!_dragRoutineId || _dragRoutineId === targetId) return;
-  const rect  = target.getBoundingClientRect();
-  const after = e.clientY >= rect.top + rect.height / 2;
-  const mine  = state.routines.filter(r => r.clientId === state.activeClientId);
-  const others = state.routines.filter(r => r.clientId !== state.activeClientId);
-  const fromIdx = mine.findIndex(r => r.id === _dragRoutineId);
-  const toIdx   = mine.findIndex(r => r.id === targetId);
-  if (fromIdx === -1 || toIdx === -1) return;
-  const [moved] = mine.splice(fromIdx, 1);
-  const insertAt = after ? toIdx + (fromIdx < toIdx ? 0 : 1) : toIdx - (fromIdx > toIdx ? 0 : 1);
-  mine.splice(Math.max(0, Math.min(mine.length, after
-    ? (fromIdx < toIdx ? toIdx : toIdx + 1)
-    : (fromIdx > toIdx ? toIdx : toIdx - 1)
-  )), 0, moved);
-  state.routines = [...others, ...mine];
-  persist();
-  syncPush("saveRoutines", state.routines);
-  renderRoutines();
-}
-
-function routineDragEnd(e) {
-  e.currentTarget.classList.remove("dragging","drag-over-top","drag-over-bottom");
-  document.querySelectorAll(".routine-card").forEach(c =>
-    c.classList.remove("drag-over-top","drag-over-bottom","dragging"));
-  _dragRoutineId = null;
-}
-
-// ─── DRAG & DROP — Exercises in routine builder ───────────────────────────────
-let _dragExIdx = null;
-
-function exDragStart(e) {
-  _dragExIdx = Number(e.currentTarget.dataset.ei);
-  e.currentTarget.classList.add("dragging");
-  e.dataTransfer.effectAllowed = "move";
-}
-
-function exDragOver(e) {
-  e.preventDefault();
-  const block = e.currentTarget;
-  const rect  = block.getBoundingClientRect();
-  block.classList.remove("drag-over-top","drag-over-bottom");
-  block.classList.add(e.clientY < rect.top + rect.height / 2 ? "drag-over-top" : "drag-over-bottom");
-}
-
-function exDragLeave(e) {
-  e.currentTarget.classList.remove("drag-over-top","drag-over-bottom");
-}
-
-function exDrop(e) {
-  e.preventDefault();
-  const targetIdx = Number(e.currentTarget.dataset.ei);
-  if (_dragExIdx === null || _dragExIdx === targetIdx) return;
-  const rect  = e.currentTarget.getBoundingClientRect();
-  const after = e.clientY >= rect.top + e.currentTarget.getBoundingClientRect().height / 2;
-  const arr   = state.rbuilderExercises;
-  const [moved] = arr.splice(_dragExIdx, 1);
-  let insertAt = targetIdx > _dragExIdx ? targetIdx - 1 : targetIdx;
-  if (after) insertAt++;
-  arr.splice(Math.max(0, Math.min(arr.length, insertAt)), 0, moved);
-  renderRbuilderExercises();
-}
-
-function exDragEnd(e) {
-  document.querySelectorAll(".rbuilder-ex-block").forEach(b =>
-    b.classList.remove("dragging","drag-over-top","drag-over-bottom"));
-  _dragExIdx = null;
-}
-
-// ─── TOUCH DRAG — Routines ────────────────────────────────────────────────────
-function initRoutineTouchDrag() {
-  document.querySelectorAll(".routine-card .drag-handle").forEach(handle => {
-    handle.addEventListener("touchstart", onRoutineTouchStart, { passive: false });
-  });
-}
-
-let _touchRoutine = { id: null, ghost: null, startY: 0, cards: [] };
-
-function onRoutineTouchStart(e) {
-  e.preventDefault();
-  const card = e.currentTarget.closest(".routine-card");
-  _touchRoutine.id = card.dataset.id;
-  _touchRoutine.startY = e.touches[0].clientY;
-  _touchRoutine.cards = [...document.querySelectorAll(".routine-card")];
-  const rect = card.getBoundingClientRect();
-  const ghost = card.cloneNode(true);
-  ghost.style.cssText = `position:fixed;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;
-    opacity:.8;pointer-events:none;z-index:9999;box-shadow:0 8px 24px #0008;transition:none`;
-  document.body.appendChild(ghost);
-  _touchRoutine.ghost = ghost;
-  _touchRoutine.offsetY = e.touches[0].clientY - rect.top;
-  card.classList.add("dragging");
-  document.addEventListener("touchmove", onRoutineTouchMove, { passive: false });
-  document.addEventListener("touchend",  onRoutineTouchEnd);
-}
-
-function onRoutineTouchMove(e) {
-  e.preventDefault();
-  const y = e.touches[0].clientY;
-  const ghost = _touchRoutine.ghost;
-  if (ghost) ghost.style.top = (y - _touchRoutine.offsetY) + "px";
-  _touchRoutine.cards.forEach(c => c.classList.remove("drag-over-top","drag-over-bottom"));
-  const below = _touchRoutine.cards.find(c => {
-    if (c.dataset.id === _touchRoutine.id) return false;
-    const r = c.getBoundingClientRect();
-    return y >= r.top && y <= r.bottom;
-  });
-  if (below) {
-    const r = below.getBoundingClientRect();
-    below.classList.add(y < r.top + r.height / 2 ? "drag-over-top" : "drag-over-bottom");
-  }
-}
-
-function onRoutineTouchEnd(e) {
-  document.removeEventListener("touchmove", onRoutineTouchMove);
-  document.removeEventListener("touchend",  onRoutineTouchEnd);
-  if (_touchRoutine.ghost) { _touchRoutine.ghost.remove(); _touchRoutine.ghost = null; }
-  const y = e.changedTouches[0].clientY;
-  const target = _touchRoutine.cards.find(c => {
-    if (c.dataset.id === _touchRoutine.id) return false;
-    const r = c.getBoundingClientRect();
-    return y >= r.top && y <= r.bottom;
-  });
-  if (target) {
-    const after = y >= target.getBoundingClientRect().top + target.getBoundingClientRect().height / 2;
-    const mine   = state.routines.filter(r => r.clientId === state.activeClientId);
-    const others = state.routines.filter(r => r.clientId !== state.activeClientId);
-    const fromIdx = mine.findIndex(r => r.id === _touchRoutine.id);
-    const toIdx   = mine.findIndex(r => r.id === target.dataset.id);
-    if (fromIdx !== -1 && toIdx !== -1) {
-      const [moved] = mine.splice(fromIdx, 1);
-      mine.splice(after ? (fromIdx < toIdx ? toIdx : toIdx + 1) : (fromIdx > toIdx ? toIdx : toIdx - 1), 0, moved);
-      state.routines = [...others, ...mine];
-      persist();
-      syncPush("saveRoutines", state.routines);
-    }
-  }
-  document.querySelectorAll(".routine-card").forEach(c =>
-    c.classList.remove("dragging","drag-over-top","drag-over-bottom"));
-  _touchRoutine.id = null;
-  renderRoutines();
-}
-
-// ─── TOUCH DRAG — Exercises ───────────────────────────────────────────────────
-function initExTouchDrag() {
-  document.querySelectorAll(".rbuilder-ex-block .drag-handle").forEach(handle => {
-    handle.addEventListener("touchstart", onExTouchStart, { passive: false });
-  });
-}
-
-let _touchEx = { idx: null, ghost: null, blocks: [] };
-
-function onExTouchStart(e) {
-  e.preventDefault();
-  const block = e.currentTarget.closest(".rbuilder-ex-block");
-  _touchEx.idx    = Number(block.dataset.ei);
-  _touchEx.blocks = [...document.querySelectorAll(".rbuilder-ex-block")];
-  const rect  = block.getBoundingClientRect();
-  const ghost = block.cloneNode(true);
-  ghost.style.cssText = `position:fixed;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;
-    opacity:.8;pointer-events:none;z-index:9999;box-shadow:0 8px 24px #0008;transition:none`;
-  document.body.appendChild(ghost);
-  _touchEx.ghost   = ghost;
-  _touchEx.offsetY = e.touches[0].clientY - rect.top;
-  block.classList.add("dragging");
-  document.addEventListener("touchmove", onExTouchMove, { passive: false });
-  document.addEventListener("touchend",  onExTouchEnd);
-}
-
-function onExTouchMove(e) {
-  e.preventDefault();
-  const y = e.touches[0].clientY;
-  if (_touchEx.ghost) _touchEx.ghost.style.top = (y - _touchEx.offsetY) + "px";
-  _touchEx.blocks.forEach(b => b.classList.remove("drag-over-top","drag-over-bottom"));
-  const below = _touchEx.blocks.find(b => {
-    if (Number(b.dataset.ei) === _touchEx.idx) return false;
-    const r = b.getBoundingClientRect();
-    return y >= r.top && y <= r.bottom;
-  });
-  if (below) {
-    const r = below.getBoundingClientRect();
-    below.classList.add(y < r.top + r.height / 2 ? "drag-over-top" : "drag-over-bottom");
-  }
-}
-
-function onExTouchEnd(e) {
-  document.removeEventListener("touchmove", onExTouchMove);
-  document.removeEventListener("touchend",  onExTouchEnd);
-  if (_touchEx.ghost) { _touchEx.ghost.remove(); _touchEx.ghost = null; }
-  const y = e.changedTouches[0].clientY;
-  const target = _touchEx.blocks.find(b => {
-    if (Number(b.dataset.ei) === _touchEx.idx) return false;
-    const r = b.getBoundingClientRect();
-    return y >= r.top && y <= r.bottom;
-  });
-  if (target) {
-    const after    = y >= target.getBoundingClientRect().top + target.getBoundingClientRect().height / 2;
-    const fromIdx  = _touchEx.idx;
-    const toIdx    = Number(target.dataset.ei);
-    const arr      = state.rbuilderExercises;
-    const [moved]  = arr.splice(fromIdx, 1);
-    arr.splice(after ? (fromIdx < toIdx ? toIdx : toIdx + 1) : (fromIdx > toIdx ? toIdx : toIdx - 1), 0, moved);
-  }
-  document.querySelectorAll(".rbuilder-ex-block").forEach(b =>
-    b.classList.remove("dragging","drag-over-top","drag-over-bottom"));
-  _touchEx.idx = null;
-  renderRbuilderExercises();
-}
-
-
-let _editClientId = null;
-
-function openEditClientModal(id) {
-  const c = state.clients.find(c => c.id === id);
-  if (!c) return;
-  _editClientId = id;
-  document.getElementById("edit-client-name").value   = c.name  || "";
-  document.getElementById("edit-client-notes").value  = c.notes || "";
-  document.getElementById("edit-client-avatar").value = c.avatar || "";
-  updateAvatarPreview(c.avatar || "");
-  document.getElementById("edit-client-modal").classList.add("show");
-  setTimeout(() => document.getElementById("edit-client-name").focus(), 50);
-}
-
-function closeEditClientModal() {
-  document.getElementById("edit-client-modal").classList.remove("show");
-  document.getElementById("edit-client-name").disabled     = false;
-  document.getElementById("edit-client-notes").style.display = "";
-  document.getElementById("edit-client-modal-title").textContent = "✏️ Edit Client";
-  _editClientId = null;
-}
-
-function previewClientAvatar() {
-  const val = document.getElementById("edit-client-avatar").value.trim();
-  updateAvatarPreview(val);
-}
-
-function updateAvatarPreview(url) {
-  const el = document.getElementById("edit-client-avatar-preview");
-  if (url) {
-    el.innerHTML = `<img src="${esc(url)}" style="width:64px;height:64px;object-fit:cover" onerror="this.parentElement.innerHTML='🏋️'">`;
-  } else {
-    el.innerHTML = "🏋️";
-  }
-}
-
-// saveEditClient defined below
-
-
-function openEditMeModal() {
-  _editClientId = "__me__";
-  document.getElementById("edit-client-name").value          = state.meName || "Me (Trainer)";
-  document.getElementById("edit-client-name").disabled       = false;
-  document.getElementById("edit-client-notes").value         = state.meNotes || "";
-  document.getElementById("edit-client-notes").style.display = "";
-  document.getElementById("edit-client-avatar").value        = state.meAvatar || "";
-  updateAvatarPreview(state.meAvatar || "");
-  document.getElementById("edit-client-modal-title").textContent = "✏️ Edit Me";
-  document.getElementById("edit-client-modal").classList.add("show");
-  setTimeout(() => document.getElementById("edit-client-name").focus(), 50);
-}
-
-function saveEditClient() {
-  const avatar = document.getElementById("edit-client-avatar").value.trim();
-
-  if (_editClientId === "__me__") {
-    // Saving "Me (Trainer)" avatar
-    state.meAvatar = avatar;
-    persist();
-    renderClientList();
-    updateClientPill();
-    closeEditClientModal();
-    toast("✅ Avatar updated");
-    return;
-  }
-
-  // Saving a regular client
-  const name  = document.getElementById("edit-client-name").value.trim();
-  const notes = document.getElementById("edit-client-notes").value.trim();
-  if (!name) { toast("⚠ Name required"); return; }
-  const idx = state.clients.findIndex(c => c.id === _editClientId);
-  if (idx === -1) return;
-  state.clients[idx] = { ...state.clients[idx], name, notes, avatar };
-  persist();
-  const syncClients = state.clients.filter(c => c.id !== "__me__");
-  if (state.meAvatar) syncClients.push({ id: "__me__", avatar: state.meAvatar });
-  syncPush("saveClients", syncClients);
-  renderClientList();
-  updateClientPill();
-  closeEditClientModal();
-  toast("✅ Client updated");
-}
-
-function loadAvatarFile(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    const img = new Image();
-    img.onload = () => {
-      const MAX = 200;
-      const scale = Math.min(MAX / img.width, MAX / img.height, 1);
-      const canvas = document.createElement("canvas");
-      canvas.width  = Math.round(img.width  * scale);
-      canvas.height = Math.round(img.height * scale);
-      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-      document.getElementById("edit-client-avatar").value = dataUrl;
-      updateAvatarPreview(dataUrl);
-    };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
-}
-
-async function addExerciseToSession(sid) {
-  // Find one entry from this session to get date/routineName/sessionId
-  const ref = state.logs.find(l => (l.workoutSessionId || ("solo_" + l.id)) === sid);
-  if (!ref) return;
-  _addToSessionSid = sid;
-  _addToSessionDate = ref.date;
-  _addToSessionRoutineName = ref.routineName || null;
-  _addToSessionWeekLabel = ref.weekLabel || null;
-  // Open a small modal to pick exercise + sets
-  document.getElementById("add-ex-session-date").textContent = ref.date;
-  document.getElementById("add-ex-session-exercise").value = "";
-  renderExerciseDropdown("add-ex-session-exercise");
-  _addExSets = [{ r: "", w: "" }];
-  renderAddExSets();
-  document.getElementById("add-ex-session-modal").classList.add("show");
-}
-
-let _addToSessionSid = null;
-let _addToSessionDate = null;
-let _addToSessionRoutineName = null;
-let _addToSessionWeekLabel = null;
-let _addExSets = [{ r: "", w: "" }];
-
-function renderAddExSets() {
-  const c = document.getElementById("add-ex-sets-container");
-  c.innerHTML = "";
-  _addExSets.forEach((s, i) => {
-    const row = document.createElement("div");
-    row.className = "set-row";
-    row.innerHTML = `
-      <div class="set-num">${i+1}</div>
-      <input type="number" inputmode="numeric" placeholder="Reps" value="${s.r}" oninput="_addExSets[${i}].r=this.value">
-      <input type="number" inputmode="decimal" placeholder="kg" value="${s.w}" oninput="_addExSets[${i}].w=this.value">
-      <button class="set-del" onclick="_addExSets.splice(${i},1);renderAddExSets()">×</button>`;
-    c.appendChild(row);
-  });
-}
-
-async function saveAddExToSession() {
-  const ex = document.getElementById("add-ex-session-exercise").value;
-  if (!ex) return toast("⚠️ Pick an exercise");
-  const validSets = _addExSets.filter(s => s.r !== "" && s.w !== "").map(s => ({ r: Number(s.r), w: Number(s.w) }));
-  if (!validSets.length) return toast("⚠️ Add at least one set");
-  const entry = {
-    id: Date.now(),
-    date: _addToSessionDate,
-    exercise: ex,
-    sets: validSets,
-    clientId: state.activeClientId,
-    workoutSessionId: _addToSessionSid,
-    routineName: _addToSessionRoutineName,
-    weekLabel: _addToSessionWeekLabel,
-  };
-  state.logs.push(entry);
-  persist();
-  historyOpenSessions.add(_addToSessionSid);
-  document.getElementById("add-ex-session-modal").classList.remove("show");
-  renderHistory();
-  if (state.scriptUrl) {
-    try {
-      const res = await fetchApi(state.scriptUrl, "addLog", entry);
-      if (res.id) {
-        const idx = state.logs.findIndex(l => l.id === entry.id);
-        if (idx !== -1) state.logs[idx].id = res.id;
-      }
-      setBadge("ok");
-    } catch { setBadge("err"); }
-  }
-  toast("✅ Exercise added to session");
-}
-
+load();render();
+if(S.url)pull(true);
+addEventListener("online",()=>pull(true));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull(true)});
 </script>
-
-<!-- EDIT CLIENT MODAL -->
-<div class="modal-overlay" id="edit-client-modal" onclick="if(event.target===this)closeEditClientModal()">
-  <div class="modal">
-    <button class="modal-close" onclick="closeEditClientModal()">×</button>
-    <div class="modal-title" id="edit-client-modal-title">✏️ Edit Client</div>
-    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
-      <div id="edit-client-avatar-preview" style="width:64px;height:64px;border-radius:50%;overflow:hidden;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0">👤</div>
-      <div style="flex:1">
-        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:700">Avatar</div>
-        <label style="display:inline-block;background:var(--accent);color:#fff;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer">
-          📁 Choose image
-          <input type="file" id="edit-client-avatar-file" accept="image/*" onchange="loadAvatarFile(event)" style="display:none">
-        </label>
-        <div id="edit-client-avatar-hint" style="display:none;font-size:11px;color:#f6ad55;margin-top:6px;line-height:1.4"></div>
-        <input type="hidden" id="edit-client-avatar">
-      </div>
-    </div>
-    <div class="mb8"><input type="text" id="edit-client-name" placeholder="Full name…"></div>
-    <div class="mb10"><textarea id="edit-client-notes" placeholder="Notes (age, goals, injuries…)" rows="2"></textarea></div>
-    <button class="btn btn-primary" onclick="saveEditClient()" style="margin-top:4px">💾 Save</button>
-  </div>
-</div>
-
-<!-- ADD EXERCISE TO SESSION MODAL -->
-<div class="modal-overlay" id="add-ex-session-modal" onclick="if(event.target===this)this.classList.remove('show')" style="z-index:160">
-  <div class="modal">
-    <button class="modal-close" onclick="document.getElementById('add-ex-session-modal').classList.remove('show')">×</button>
-    <div class="modal-title">Add Exercise</div>
-    <div style="font-size:11px;color:var(--muted);margin-bottom:10px" id="add-ex-session-date"></div>
-    <select id="add-ex-session-exercise" class="mb10" style="font-size:13px">
-      <option value="">— Select exercise —</option>
-    </select>
-    <div class="sets-header"><span>#</span><span>Reps</span><span>kg</span><span></span></div>
-    <div id="add-ex-sets-container"></div>
-    <button class="btn btn-add-set" onclick="_addExSets.push({r:'',w:''});renderAddExSets()" style="margin-bottom:14px">+ Add Set</button>
-    <button class="btn btn-primary" onclick="saveAddExToSession()">💾 Save</button>
-  </div>
-</div>
 </body>
 </html>
